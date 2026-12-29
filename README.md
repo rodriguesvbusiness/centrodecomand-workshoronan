@@ -14,6 +14,8 @@ Página única em `index.html`, sem build. React, ReactDOM e htm carregam por CD
 
 Tudo é editável na própria página: tarefas, responsáveis, equipe, funções, frentes, estratégia, fases, funis, perguntas do BarberScore, indicadores, listas e valores. Cada quadro Kanban tem um + no topo de cada coluna para criar itens, e a exclusão pede confirmação. Os nomes cadastrados em Gestão de projeto → Equipe aparecem como sugestão em todos os campos de responsável.
 
+O menu lateral também é editável (Editar menu): renomear, reordenar e ocultar módulos. Em Precificação e lotes, as categorias de ingresso viram colunas: dá para criar, renomear e apagar, e o simulador, a visão geral e os indicadores se ajustam.
+
 ## Dados
 
 - **Salvar** guarda os dados no navegador de quem está usando (localStorage). Eles não são compartilhados entre pessoas ou dispositivos.

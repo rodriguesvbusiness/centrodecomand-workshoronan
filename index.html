@@ -33,6 +33,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav a i{font:italic 15px "Instrument Serif";width:22px;opacity:.75}
 .nav a:hover{background:rgba(255,255,255,.12);opacity:1}.nav a.on{background:#EEEBE5;color:#111114;opacity:1}
 .side small{font-size:12px;opacity:.75;margin-top:auto;padding:0 8px}
+.menu-edit{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;font-size:13px;min-height:34px;padding:6px 10px}
+.nav-edit{display:flex;flex-direction:column;gap:6px}.ne{display:grid;grid-template-columns:minmax(0,1fr) 30px 30px auto;gap:4px}.ne input{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:4px;padding:6px 8px;font-size:13px}.ne button{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;min-height:32px;padding:0 6px;font-size:12px}.ne.off input{opacity:.5;text-decoration:line-through}
 .top{position:sticky;top:0;z-index:5;background:var(--sf);border-bottom:1px solid var(--ln);padding:12px 28px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
 .top h2{font-size:17px}.top .meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mut);font-size:13px;align-items:center}
 .top .meta b{color:var(--ink);font-weight:500}.top .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
@@ -194,17 +196,17 @@ function seed(){
  bsq:DIMS.map(([d,q])=>({id:uid(),d,rec:REC[d],q:[...q],vis:d==='Base técnica'?[...VIS]:[]})),
  bsText:{fin:['Gerar leads','Identificar oportunidades','Segmentar profissionais','Personalizar a abordagem','Coletar inteligência de mercado','Recomendar formações'],funnel:['Anúncio','Teste','Resultado personalizado','Cadastro autorizado','CRM','Oferta recomendada'],creat:['Qual é o seu verdadeiro nível como barbeiro?','Anos de experiência não significam necessariamente evolução.','Você está preparado para a próxima geração da barbearia?','Descubra seu BarberScore.'],post:['D+30 · reavaliação','Novas necessidades formativas','D+60 · recomendação de produtos da Academy']}};
 }
-const PLAN_GOALS={'Vendas Prata':80,'Vendas Ouro':20,'Vendas prático':12,'Receita (R$)':119000,'Custos (R$)':78100,'Lucro (R$)':30000,'Valor contratado (R$)':32000,'Investimento (R$)':6000,'CPL (R$)':12,'CAC de mídia (R$)':120,'Empresas mapeadas':18};
+const PLAN_GOALS={'Vendas prático':12,'Receita (R$)':119000,'Custos (R$)':78100,'Lucro (R$)':30000,'Valor contratado (R$)':32000,'Investimento (R$)':6000,'CPL (R$)':12,'CAC de mídia (R$)':120,'Empresas mapeadas':18};
 
 /* ---------- cálculos centrais ---------- */
 function compute(S){
- const pQ=sum(S.lots,l=>l.pq),oQ=sum(S.lots,l=>l.oq),wsQ=pQ+oQ;
- const pRev=sum(S.lots,l=>N(l.pq)*N(l.pp)),oRev=sum(S.lots,l=>N(l.oq)*N(l.op)),wsRev=pRev+oRev;
+ const catP=S.cats.map(c=>{const q=sum(S.lots,l=>l.q&&l.q[c.id]),rev=sum(S.lots,l=>N(l.q&&l.q[c.id])*N(l.p&&l.p[c.id]));return {id:c.id,name:c.name,q,rev,avg:q?rev/q:0}});
+ const wsQ=sum(catP,x=>x.q),wsRev=sum(catP,x=>x.rev),lunchQ=(catP.find(x=>x.id===S.vastoAlt.cat)||{q:0}).q;
  const prQ=sum(S.prac,l=>l.q),prRev=sum(S.prac,l=>N(l.q)*N(l.p));
  const costs=S.costs.map(c=>({...c,val:(c.neg!=null&&c.neg!=='')?N(c.neg):N(c.prov),permuta:0}));
  const va=S.vastoAlt,altOk=va.sem!=null&&va.sem!==''&&va.almoco!=null&&va.almoco!=='';
  const vasto=costs.find(c=>c.id==='vasto');const vastoBase=vasto?vasto.val:0;
- const altCost=altOk?N(va.sem)+oQ*N(va.almoco):null;
+ const altCost=altOk?N(va.sem)+lunchQ*N(va.almoco):null;
  if(va.on&&altOk&&vasto)vasto.val=altCost;
  S.sp.leads.filter(l=>l.type==='Permuta'&&l.stage==='Fechado'&&l.costId&&N(l.saving)>0).forEach(l=>{const c=costs.find(c=>c.id===l.costId);if(c){const s=Math.min(N(l.saving),c.val);c.permuta+=s;c.val-=s}});
  const costTot=sum(costs,c=>c.val);
@@ -213,8 +215,8 @@ function compute(S){
  const fees=(S.meta.feeOnSponsor?rev:wsRev+prRev)*fr,profit=rev-costTot-fees,margin=rev?profit/rev*100:null;
  const be=fr<1?costTot/(1-fr):null,need=fr<1?(costTot+N(S.meta.profitGoal))/(1-fr):null,sponNeed=need!=null?Math.max(0,need-wsRev-prRev):null;
  const live=S.sales.filter(s=>s.status!=='Cancelado'),ws=live.filter(s=>s.cat!=='Prático'),prs=live.filter(s=>s.cat==='Prático');
- const sold={Prata:sum(live.filter(s=>s.cat==='Prata'),s=>s.qty),Ouro:sum(live.filter(s=>s.cat==='Ouro'),s=>s.qty),Prático:sum(prs,s=>s.qty)};
- const soldWs=sold.Prata+sold.Ouro,resv=sum(live.filter(s=>s.status==='Reservado'),s=>s.qty);
+ const sold={Prático:sum(prs,s=>s.qty)};S.cats.forEach(c=>{sold[c.name]=sum(live.filter(s=>s.cat===c.name),s=>s.qty)});
+ const soldWs=sum(ws,s=>s.qty),resv=sum(live.filter(s=>s.status==='Reservado'),s=>s.qty);
  const salesC=sum(live,s=>N(s.qty)*N(s.price)),salesR=sum(live.filter(s=>s.status==='Pago'),s=>N(s.qty)*N(s.price));
  const fin=S.sp.leads.filter(l=>l.type!=='Permuta'),lv=l=>N(l.neg)||N(l.prop);
  const spC=sum(fin.filter(l=>l.stage==='Fechado'),lv),spR=sum(fin,l=>l.recv);
@@ -222,21 +224,23 @@ function compute(S){
  const spNeg=sum(spOpen,lv),spW=sum(spOpen,l=>lv(l)*N(l.prob)/100);
  const cC=sum(costs.filter(c=>['Contratado','Pago'].includes(c.status)),c=>c.val),cP=sum(costs,c=>c.pago);
  const d=pD(S.meta.date),days=d?Math.round((d-today())/864e5):null;
- return {pQ,oQ,wsQ,pRev,oRev,wsRev,prQ,prRev,costs,costTot,vastoBase,altCost,altOk,f,fr,spon,rev,fees,profit,margin,be,need,sponNeed,avgP:pQ?pRev/pQ:0,avgO:oQ?oRev/oQ:0,avgPr:prQ?prRev/prQ:0,avgWs:wsQ?wsRev/wsQ:0,sold,soldWs,resv,salesC,salesR,spC,spR,spNeg,spW,cC,cP,revC:salesC+spC,revR:salesR+spR,days,date:d};
+ return {catP,lunchQ,wsQ,wsRev,prQ,prRev,costs,costTot,vastoBase,altCost,altOk,f,fr,spon,rev,fees,profit,margin,be,need,sponNeed,avgPr:prQ?prRev/prQ:0,avgWs:wsQ?wsRev/wsQ:0,sold,soldWs,resv,salesC,salesR,spC,spR,spNeg,spW,cC,cP,revC:salesC+spC,revR:salesR+spR,days,date:d};
 }
+const lotQ=(S,l)=>sum(S.cats,c=>l.q&&l.q[c.id]);
 function scen(S,P){
- const m=S.sim,pp=m.pPrata??P.avgP,po=m.pOuro??P.avgO,pr=m.pPrac??P.avgPr,t=N(m.tickets),o=Math.min(N(m.ouro),t),p=t-o;
- const tRev=p*pp+o*po,prRev=N(m.prac)*pr,rev=tRev+prRev+N(m.sponsor);
+ const m=S.sim,pr=m.pPrac??P.avgPr,items=P.catP.map(c=>({...c,sq:N(m.q&&m.q[c.id]!=null?m.q[c.id]:c.q),sp:(m.p&&m.p[c.id]!=null)?N(m.p[c.id]):c.avg})),t=sum(items,i=>i.sq);
+ const tRev=sum(items,i=>i.sq*i.sp),prRev=N(m.prac)*pr,rev=tRev+prRev+N(m.sponsor);
  const extraN=Math.max(0,t-N(S.meta.capacity)),costs=P.costTot+extraN*N(m.extra);
  const fees=(S.meta.feeOnSponsor?rev:tRev+prRev)*P.fr,profit=rev-costs-fees;
  const people=t+N(m.prac);
- return {pp,po,pr,t,o,p,tRev,prRev,rev,costs,fees,profit,margin:rev?profit/rev*100:null,extraN,gapBe:P.be!=null?P.be-rev:null,gapGoal:P.need!=null?(costs+N(S.meta.profitGoal))/(1-P.fr)-rev:null,cpp:people?costs/people:null,rpp:people?(tRev+prRev)/people:null};
+ return {items,pr,t,tRev,prRev,rev,costs,fees,profit,margin:rev?profit/rev*100:null,extraN,gapBe:P.be!=null?P.be-rev:null,gapGoal:P.need!=null?(costs+N(S.meta.profitGoal))/(1-P.fr)-rev:null,cpp:people?costs/people:null,rpp:people?(tRev+prRev)/people:null};
 }
 function presets(S,P,name){
  const g=N(S.sp.goal);
- if(name==='base')return {tickets:P.wsQ,ouro:P.oQ,prac:P.prQ,sponsor:g};
- if(name==='conservador')return {tickets:Math.round(P.wsQ*.7),ouro:Math.round(P.oQ*.5),prac:Math.round(P.prQ*.5),sponsor:Math.round(g*.5)};
- if(name==='otimista')return {tickets:N(S.meta.capacity),ouro:Math.round(P.oQ*1.5),prac:P.prQ,sponsor:Math.round(g*1.25)};
+ const top=P.catP.reduce((a,b)=>!a||b.avg>a.avg?b:a,null),q=f=>Object.fromEntries(P.catP.map(c=>[c.id,Math.max(0,Math.round(f(c)))]));
+ if(name==='base')return {q:q(c=>c.q),prac:P.prQ,sponsor:g};
+ if(name==='conservador')return {q:q(c=>c===top&&P.catP.length>1?c.q*.5:c.q*.7),prac:Math.round(P.prQ*.5),sponsor:Math.round(g*.5)};
+ if(name==='otimista'){const tq=top?top.q*1.5:0,rest=P.catP.filter(c=>c!==top),rq=sum(rest,c=>c.q),room=Math.max(0,N(S.meta.capacity)-tq);return {q:q(c=>c===top?(P.catP.length>1?tq:N(S.meta.capacity)):(rq?c.q/rq*room:0)),prac:P.prQ,sponsor:Math.round(g*1.25)}}
  return {};
 }
 function alerts(S,P){
@@ -245,7 +249,8 @@ function alerts(S,P){
  if(P.profit<0)a.push(['bad','O plano atual não cobre os custos. Receita necessária para o ponto de equilíbrio: '+brl(P.be)+'.']);
  if(P.wsQ>N(S.meta.capacity))a.push(['bad','Os lotes somam '+P.wsQ+' ingressos, acima da capacidade comercial de '+S.meta.capacity+'.']);
  if(P.soldWs>N(S.meta.capacity))a.push(['bad','Vendas registradas ('+P.soldWs+') ultrapassam a capacidade de '+S.meta.capacity+' pagantes.']);
- S.lots.forEach(l=>{const s=sum(S.sales.filter(x=>x.status!=='Cancelado'&&x.lot===l.name),x=>x.qty);if(s>N(l.pq)+N(l.oq))a.push(['bad','O lote '+l.name+' tem '+s+' vendas registradas para '+(N(l.pq)+N(l.oq))+' vagas.'])});
+ S.lots.forEach(l=>{const s=sum(S.sales.filter(x=>x.status!=='Cancelado'&&x.lot===l.name&&x.cat!=='Prático'),x=>x.qty);if(s>lotQ(S,l))a.push(['bad','O lote '+l.name+' tem '+s+' vendas registradas para '+lotQ(S,l)+' vagas.'])});
+ S.cats.forEach(c=>{const pl=(P.catP.find(x=>x.id===c.id)||{q:0}).q;if(N(P.sold[c.name])>pl)a.push(['bad','A categoria '+c.name+' tem '+P.sold[c.name]+' vendas para '+pl+' vagas planejadas.'])});
  if(P.sold.Prático>P.prQ)a.push(['bad','O prático tem '+P.sold.Prático+' vendas para '+P.prQ+' vagas planejadas.']);
  if(P.spC<N(S.sp.goal))a.push(['warn','Patrocínio contratado: '+brl(P.spC)+' de '+brl(N(S.sp.goal))+'. Faltam '+brl(N(S.sp.goal)-P.spC)+'.']);
  if(!S.meta.date)a.push(['warn','Data do evento não definida. Março de 2027 é apenas referência de planejamento.']);
@@ -313,7 +318,7 @@ function Overview({S,P,go}){
   <${Kpi} l="Receita total projetada" v=${brl(P.rev)} sub="Ingressos, prático e patrocínio" />
   <${Kpi} l="Custos provisionados" v=${brl(P.costTot)} sub=${'+ '+pct(P.f)+' de taxas e tributos ('+brl(P.fees)+')'} />
   <${Kpi} l="Ponto de equilíbrio" v=${brl(P.be)} sub=${'Para a meta: '+brl(P.need)} />
-  <${Kpi} l="Capacidade comercial" v=${S.meta.capacity+' ingressos'} sub=${P.pQ+' Prata · '+P.oQ+' Ouro (plano)'} />
+  <${Kpi} l="Capacidade comercial" v=${S.meta.capacity+' ingressos'} sub=${P.catP.map(c=>c.q+' '+c.name).join(' · ')+' (plano)'} />
   <${Kpi} l="Imersão prática" v=${P.prQ+' vagas'} sub=${'Receita planejada '+brl(P.prRev)} />
   <${Kpi} l="Meta de patrocínio" v=${brl(N(S.sp.goal))} sub=${'Necessário para a meta: '+brl(P.sponNeed)} />
   <${Kpi} tone=${P.profit>=goal?'ok':'bad'} l="Diferença para a meta" v=${brl(P.profit-goal)} sub=${P.profit>=goal?'Plano acima da meta':'Plano abaixo da meta'} />
@@ -330,11 +335,11 @@ function Overview({S,P,go}){
   <div className="card"><h3>Próximas entregas <small>por prazo relativo ao evento</small></h3><div className="scroll"><table><thead><tr><th>Código</th><th>Entrega</th><th>Responsável</th><th>Prazo</th><th>Status</th></tr></thead><tbody>${next.map(t=>h`<tr key=${t.id}><td>${t.code}</td><td>${t.name}</td><td>${t.resp||'—'}</td><td>${dueTxt(S,t.dm)}</td><td>${t.status}</td></tr>`)}</tbody></table></div><button className="ghost" style=${{marginTop:'10px'}} onClick=${()=>go('gestao')}>Ver todas as tarefas</button></div>
  </div>
  <div className="g g2">
-  <div className="card"><h3>Composição da receita</h3><${Stk} items=${[{l:'Ingressos Prata',v:P.pRev,c:CC[0]},{l:'Ingressos Ouro',v:P.oRev,c:CC[3]},{l:'Imersão prática',v:P.prRev,c:CC[1]},{l:'Patrocínios',v:P.spon,c:CC[2]}]} /></div>
+  <div className="card"><h3>Composição da receita</h3><${Stk} items=${[...P.catP.map((c,i)=>({l:'Ingressos '+c.name,v:c.rev,c:[CC[0],CC[3],CC[4],CC[5],CC[2]][i%5]})),{l:'Imersão prática',v:P.prRev,c:CC[1]},{l:'Patrocínios',v:P.spon,c:CC[2]}]} /></div>
   <div className="card"><h3>Composição dos custos</h3><${Bars} items=${P.costs.map(c=>({l:c.cat.split(' — ')[0].split(' (')[0],v:c.val}))} /></div>
   <div className="card"><h3>Receita versus ponto de equilíbrio</h3>${(()=>{const m=Math.max(P.rev,P.need||0)*1.08;return h`<div style=${{position:'relative',padding:'26px 0 30px'}}><div className="prog" style=${{height:'22px'}}><i style=${{width:P.rev/m*100+'%'}}></i></div>${[['Equilíbrio',P.be],['Meta de lucro',P.need]].map(([l,v])=>h`<div key=${l} style=${{position:'absolute',left:v/m*100+'%',top:'14px',bottom:'4px',borderLeft:'2px solid var(--ink)'}}><small style=${{position:'absolute',top:l==='Equilíbrio'?'40px':'-16px',left:'4px',whiteSpace:'nowrap',fontSize:'12px'}}>${l} ${brl(v)}</small></div>`)}</div><p className="small muted">Receita projetada ${brl(P.rev)}. Folga sobre o equilíbrio: ${brl(P.rev-P.be)}.</p>`})()}</div>
   <div className="card"><h3>Progresso da meta de lucro</h3><${Bars} items=${[{l:'Lucro projetado',v:P.profit,m:goal},{l:'Lucro com o realizado',v:P.revR-P.cP-P.revR*P.fr,m:goal}]} /><p className="small muted">A segunda barra usa só receita recebida e custos pagos.</p></div>
-  <div className="card"><h3>Vendas por lote <small>planejado (claro) × vendido</small></h3><${Bars} fmt=${num} items=${[...S.lots.map(l=>({l:l.name,m:N(l.pq)+N(l.oq),v:sum(S.sales.filter(s=>s.status!=='Cancelado'&&s.lot===l.name&&s.cat!=='Prático'),s=>s.qty)})),{l:'Prático',m:P.prQ,v:P.sold.Prático}]} /></div>
+  <div className="card"><h3>Vendas por lote <small>planejado (claro) × vendido</small></h3><${Bars} fmt=${num} items=${[...S.lots.map(l=>({l:l.name,m:lotQ(S,l),v:sum(S.sales.filter(s=>s.status!=='Cancelado'&&s.lot===l.name&&s.cat!=='Prático'),s=>s.qty)})),{l:'Prático',m:P.prQ,v:P.sold.Prático}]} /></div>
   <div className="card"><h3>Evolução das vendas <small>por semana</small></h3>${wk.length?h`<${Cols} items=${wk} />`:h`<${Empty} t="Nenhuma venda registrada. Registre vendas em Precificação e Lotes."/>`}</div>
   <div className="card"><h3>Patrocínio por etapa do CRM</h3>${sum(spBy,x=>x.v)?h`<${Bars} items=${spBy} />`:h`<${Empty} t="Nenhum valor proposto no CRM ainda. Os 18 leads estão em Mapeado."/>`}</div>
   <div className="card"><h3>Evolução da campanha</h3><${Bars} fmt=${num} items=${S.phases.map(f=>({l:f.name+(f.from!=null?' · D-'+f.from+' a D-'+f.to:''),m:N(f.goal),v:P.soldWs}))} /><p className="small muted">Meta acumulada de vendas por fase × vendas registradas.</p></div>
@@ -368,20 +373,21 @@ function Finance({S,P,mut}){
 }
 function Sim({S,P,mut}){
  const m=S.sim,R=scen(S,P),goal=N(S.meta.profitGoal);
- const set=(k,v)=>mut(n=>{n.sim[k]=v;n.sim.preset='personalizado';if(k==='tickets'&&n.sim.ouro>v)n.sim.ouro=v});
+ const set=(k,v)=>mut(n=>{n.sim[k]=v;n.sim.preset='personalizado'}),setC=(k,id,v)=>mut(n=>{n.sim[k]=n.sim[k]||{};n.sim[k][id]=v;n.sim.preset='personalizado'});
  const pre=p=>mut(n=>{Object.assign(n.sim,presets(n,P,p));n.sim.preset=p});
  const over=R.t>N(S.meta.capacity);
  return h`<div className="row"><span className="muted small">Cenário</span><div className="pills">${['conservador','base','otimista','personalizado'].map(p=>h`<button key=${p} className=${m.preset===p?'on':''} onClick=${()=>p!=='personalizado'&&pre(p)} disabled=${p==='personalizado'&&m.preset!=='personalizado'}>${p[0].toUpperCase()+p.slice(1)}</button>`)}</div><span className="small muted">Cenários são hipóteses de planejamento, não previsões.</span></div>
  <div className="g g2">
  <div className="card"><h3>Premissas do cenário</h3><div className="g" style=${{gap:'18px'}}>
-  <${Slider} id="s-t" l="Ingressos do workshop" v=${m.tickets} min=${0} max=${200} on=${v=>set('tickets',v)} />
-  <${Slider} id="s-o" l="Dos quais Ouro" v=${Math.min(m.ouro,m.tickets)} min=${0} max=${m.tickets} on=${v=>set('ouro',v)} />
-  <div className="g g3" style=${{gap:'10px'}}><${F} l="Preço médio Prata"><${Num} v=${Math.round(R.pp)} on=${v=>set('pPrata',v)}/><//><${F} l="Preço médio Ouro"><${Num} v=${Math.round(R.po)} on=${v=>set('pOuro',v)}/><//><${F} l="Preço médio prático"><${Num} v=${Math.round(R.pr)} on=${v=>set('pPrac',v)}/><//></div>
+  <p className="small muted" style=${{margin:0}}>Ingressos do workshop no cenário: <b>${R.t}</b> (limite comercial ${S.meta.capacity})</p>
+  ${R.items.map(c=>h`<div key=${c.id} className="g" style=${{gap:'8px',gridTemplateColumns:'minmax(0,1fr) 130px',alignItems:'end'}}><${Slider} id=${'s-q-'+c.id} l=${'Ingressos '+c.name} v=${c.sq} min=${0} max=${200} on=${v=>setC('q',c.id,v)} /><${F} l=${'Preço médio '+c.name}><${Num} v=${Math.round(c.sp)} on=${v=>setC('p',c.id,v)}/><//></div>`)}
+  ${R.items.length?null:h`<div className="alert">Nenhuma categoria de ingresso. Crie categorias em Precificação e lotes.</div>`}
+  <${F} l="Preço médio do prático"><${Num} v=${Math.round(R.pr)} on=${v=>set('pPrac',v)}/><//>
   <${Slider} id="s-p" l="Vagas práticas vendidas" v=${m.prac} min=${0} max=${30} on=${v=>set('prac',v)} />
   <${Slider} id="s-s" l="Patrocínio captado" v=${m.sponsor} min=${0} max=${80000} step=${500} fmt=${brl} on=${v=>set('sponsor',v)} />
   <div className="g g3" style=${{gap:'10px'}}><${F} l="Limite comercial"><${Num} v=${S.meta.capacity} on=${v=>mut(n=>n.meta.capacity=v)}/><//><${F} l="Meta de lucro"><${Num} v=${S.meta.profitGoal} step=${500} on=${v=>mut(n=>n.meta.profitGoal=v)}/><//><${F} l="Taxas (%)"><${Num} v=${S.fees.mode==='consolidado'?S.fees.total:P.f} step=${.5} on=${v=>mut(n=>{n.fees.mode='consolidado';n.fees.total=v})}/><//></div>
   ${over?h`<${F} l="Custo adicional por pagante acima do limite (R$)"><${Num} v=${m.extra} on=${v=>set('extra',v)} ph="Informe após renegociar"/><//>`:null}
-  <button className="ghost" onClick=${()=>mut(n=>{n.sim.pPrata=null;n.sim.pOuro=null;n.sim.pPrac=null})}>Voltar preços à média dos lotes</button>
+  <button className="ghost" onClick=${()=>mut(n=>{n.sim.p={};n.sim.pPrac=null})}>Voltar preços à média dos lotes</button>
  </div></div>
  <div className="card"><h3>Resultado do cenário</h3>
   ${over?h`<div className="alert bad" style=${{marginBottom:'12px'}}>${R.t} pagantes é cenário alternativo: depende de capacidade do espaço e de renegociação de custos. ${N(m.extra)?'':'Sem custo adicional informado.'}</div>`:null}
@@ -413,11 +419,11 @@ function Budget({S,P,mut}){
  return h`<div className="card"><h3>Orçamento-base <small>o valor considerado é o negociado, quando houver; senão, o provisionado</small></h3>
  <${ET} rows=${rows} set=${c.set} del=${c.del} add=${()=>c.add({cat:'Nova despesa',prov:0,neg:null,status:'Premissa',pago:null,note:''})} cols=${[{k:'cat',l:'Categoria',w:'240px'},{k:'prov',l:'Provisionado',t:'n',n:1,step:100},{k:'neg',l:'Negociado',t:'n',n:1,step:100,ph:'—'},{k:'status',l:'Status',t:'sel',o:COSTST},{k:'pago',l:'Pago',t:'n',n:1,step:100,ph:'—'},{l:'Considerado',n:1,calc:r=>h`<span>${brl(r._v?.val)}${r._v?.permuta?h`<br/><small className="muted">permuta −${brl(r._v.permuta)}</small>`:null}</span>`},{k:'note',l:'Observação',w:'220px'}]}
   foot=${h`<tr><td>Total</td><td className="num">${brl(sum(S.costs,x=>x.prov))}</td><td></td><td></td><td className="num">${brl(P.cP)}</td><td className="num">${brl(P.costTot)}</td><td colSpan="3"></td></tr>`}/></div>
- <div className="card"><h3>Alternativa do Vasto <small>sem almoço para o público geral, almoço só para o Ouro</small></h3>
+ <div className="card"><h3>Alternativa do Vasto <small>sem almoço para o público geral, almoço só para uma categoria</small></h3>
   <p className="small muted" style=${{marginTop:0}}>Nenhum desconto é presumido. Informe o orçamento do Vasto sem almoço e o custo de almoço por pessoa quando o Vasto enviar.</p>
-  <div className="g g3"><${F} l="Vasto sem almoço (R$)"><${Num} v=${va.sem} step=${500} ph="Aguardando orçamento" on=${v=>mut(n=>n.vastoAlt.sem=v)}/><//><${F} l="Almoço por pessoa Ouro (R$)"><${Num} v=${va.almoco} step=${10} ph="Aguardando orçamento" on=${v=>mut(n=>n.vastoAlt.almoco=v)}/><//>
+  <div className="g g3"><${F} l="Vasto sem almoço (R$)"><${Num} v=${va.sem} step=${500} ph="Aguardando orçamento" on=${v=>mut(n=>n.vastoAlt.sem=v)}/><//><${F} l="Almoço só para a categoria"><select value=${va.cat||''} onChange=${e=>mut(n=>n.vastoAlt.cat=e.target.value)}>${S.cats.map(c=>h`<option key=${c.id} value=${c.id}>${c.name}</option>`)}</select><//><${F} l="Almoço por pessoa (R$)"><${Num} v=${va.almoco} step=${10} ph="Aguardando orçamento" on=${v=>mut(n=>n.vastoAlt.almoco=v)}/><//>
   <${F} l="Usar no plano"><select value=${va.on?'1':''} disabled=${!P.altOk} onChange=${e=>mut(n=>n.vastoAlt.on=!!e.target.value)}><option value="">Não, manter orçamento-base</option><option value="1">Sim, aplicar alternativa</option></select><//></div>
-  ${P.altOk?h`<div className="alert info" style=${{marginTop:'12px'}}>Alternativa: ${brl(P.altCost)} (${P.oQ} almoços Ouro) contra ${brl(N(S.costs.find(x=>x.id==='vasto')?.neg)||N(S.costs.find(x=>x.id==='vasto')?.prov))} do orçamento-base. Diferença: ${brl(P.altCost-(N(S.costs.find(x=>x.id==='vasto')?.neg)||N(S.costs.find(x=>x.id==='vasto')?.prov)))}.</div>`:h`<div className="alert" style=${{marginTop:'12px'}}>Preencha os dois valores para comparar.</div>`}
+  ${P.altOk?h`<div className="alert info" style=${{marginTop:'12px'}}>Alternativa: ${brl(P.altCost)} (${P.lunchQ} almoços ${(S.cats.find(c=>c.id===va.cat)||{name:''}).name}) contra ${brl(N(S.costs.find(x=>x.id==='vasto')?.neg)||N(S.costs.find(x=>x.id==='vasto')?.prov))} do orçamento-base. Diferença: ${brl(P.altCost-(N(S.costs.find(x=>x.id==='vasto')?.neg)||N(S.costs.find(x=>x.id==='vasto')?.prov)))}.</div>`:h`<div className="alert" style=${{marginTop:'12px'}}>Preencha os dois valores para comparar.</div>`}
  </div>`;
 }
 function Fees({S,P,mut}){
@@ -441,17 +447,24 @@ function Cash({S,mut}){
 
 /* ---------- 04 precificação ---------- */
 function Pricing({S,P,mut}){
- const l=coll(mut,n=>n.lots),p=coll(mut,n=>n.prac),s=coll(mut,n=>n.sales);
+ const l=coll(mut,n=>n.lots),p=coll(mut,n=>n.prac),s=coll(mut,n=>n.sales),[delC,setDelC]=useState(null);
+ const setLot=(id,k,cid,v)=>mut(n=>{const r=n.lots.find(x=>x.id===id);if(r){r[k]=r[k]||{};r[k][cid]=v}});
+ const addCat=()=>mut(n=>{const id=uid(),nm='Nova categoria '+(n.cats.length+1);n.cats.push({id,name:nm});n.lots.forEach(x=>{x.q=x.q||{};x.p=x.p||{};x.q[id]=0;x.p[id]=0});n.kpis.push({id:uid(),g:'Comercial',k:'Vendas '+nm,goal:null,real:null})});
+ const renCat=(id,nm)=>mut(n=>{const c=n.cats.find(x=>x.id===id);if(!c)return;const old=c.name;c.name=nm;n.sales.forEach(x=>{if(x.cat===old)x.cat=nm});n.kpis.forEach(x=>{if(x.k==='Vendas '+old)x.k='Vendas '+nm})});
+ const delCat=id=>mut(n=>{const c=n.cats.find(x=>x.id===id);if(!c)return;n.cats=n.cats.filter(x=>x.id!==id);n.lots.forEach(x=>{if(x.q)delete x.q[id];if(x.p)delete x.p[id]});if(n.sim.q)delete n.sim.q[id];if(n.sim.p)delete n.sim.p[id];if(n.vastoAlt.cat===id)n.vastoAlt.cat=n.cats[0]?n.cats[0].id:'';n.kpis=n.kpis.filter(x=>x.k!=='Vendas '+c.name)});
  const lotNames=['',...S.lots.map(x=>x.name),...S.prac.map(x=>x.name+' (prático)')];
  const occ=S.meta.capacity?P.soldWs/N(S.meta.capacity)*100:0;
  const wk=salesByWeek(S);let proj=null;
  if(wk.length>=3){const avg=sum(wk.slice(-3),x=>x.v)/3,left=N(S.meta.capacity)-P.soldWs;proj=avg>0?Math.ceil(left/avg):null}
  return h`<${Hd} t="Precificação" a="e lotes." p="Todos os preços são propostas comerciais a validar."/>
- <div className="g g4"><${Kpi} l="Ingressos disponíveis" v=${Math.max(0,N(S.meta.capacity)-P.soldWs)} sub=${'de '+S.meta.capacity}/><${Kpi} tone=${P.soldWs?'':'none'} l="Vendidos (workshop)" v=${P.soldWs||'Sem vendas'} sub=${P.sold.Prata+' Prata · '+P.sold.Ouro+' Ouro'}/><${Kpi} l="Reservas não pagas" v=${P.resv}/><${Kpi} l="Ocupação" v=${pct(occ)} sub=${proj?'Esgota em cerca de '+proj+' semanas no ritmo atual':'Projeção após 3 semanas de vendas'}/><${Kpi} l="Receita contratada" v=${brl(P.salesC)} sub="Ingressos e prático"/><${Kpi} l="Receita recebida" v=${brl(P.salesR)}/><${Kpi} l="Ticket médio projetado" v=${brl(P.avgWs)}/><${Kpi} l="Vendidos (prático)" v=${P.sold.Prático+' de '+P.prQ}/></div>
- <div className="card"><h3>Lotes do workshop</h3><${ET} rows=${S.lots} set=${l.set} del=${l.del} add=${()=>l.add({name:'Novo lote',pq:0,pp:0,oq:0,op:0,turn:''})} cols=${[{k:'name',l:'Lote',w:'150px'},{k:'pq',l:'Prata (qtd)',t:'n',n:1},{k:'pp',l:'Prata (R$)',t:'n',n:1,step:10},{k:'oq',l:'Ouro (qtd)',t:'n',n:1},{k:'op',l:'Ouro (R$)',t:'n',n:1,step:10},{k:'turn',l:'Virada',t:'d'},{l:'Vagas',n:1,calc:r=>N(r.pq)+N(r.oq)},{l:'Vendidos',n:1,calc:r=>sum(S.sales.filter(x=>x.status!=='Cancelado'&&x.lot===r.name&&x.cat!=='Prático'),x=>x.qty)},{l:'Receita',n:1,calc:r=>brl(N(r.pq)*N(r.pp)+N(r.oq)*N(r.op))}]}
- foot=${h`<tr><td>Total</td><td className="num">${P.pQ}</td><td></td><td className="num">${P.oQ}</td><td></td><td></td><td className="num" style=${{color:P.wsQ>N(S.meta.capacity)?'var(--bad)':''}}>${P.wsQ}</td><td className="num">${P.soldWs}</td><td className="num">${brl(P.wsRev)}</td><td></td></tr>`}/></div>
+ <div className="g g4"><${Kpi} l="Ingressos disponíveis" v=${Math.max(0,N(S.meta.capacity)-P.soldWs)} sub=${'de '+S.meta.capacity}/><${Kpi} tone=${P.soldWs?'':'none'} l="Vendidos (workshop)" v=${P.soldWs||'Sem vendas'} sub=${S.cats.map(c=>N(P.sold[c.name])+' '+c.name).join(' · ')}/><${Kpi} l="Reservas não pagas" v=${P.resv}/><${Kpi} l="Ocupação" v=${pct(occ)} sub=${proj?'Esgota em cerca de '+proj+' semanas no ritmo atual':'Projeção após 3 semanas de vendas'}/><${Kpi} l="Receita contratada" v=${brl(P.salesC)} sub="Ingressos e prático"/><${Kpi} l="Receita recebida" v=${brl(P.salesR)}/><${Kpi} l="Ticket médio projetado" v=${brl(P.avgWs)}/><${Kpi} l="Vendidos (prático)" v=${P.sold.Prático+' de '+P.prQ}/></div>
+ <div className="card"><h3>Categorias de ingresso <small>cada categoria vira uma coluna nos lotes; renomeie, crie ou apague</small></h3>
+ <div className="g g3">${S.cats.map(c=>{const cp=P.catP.find(x=>x.id===c.id)||{q:0,rev:0};return h`<div className="box" key=${c.id}><${F} l="Nome da categoria"><input value=${c.name} onChange=${e=>renCat(c.id,e.target.value)}/><//><small className="muted">${cp.q} vagas · ${brl(cp.rev)} · vendidos ${N(P.sold[c.name])}</small>${delC===c.id?h`<div className="row"><button style=${{background:'var(--bad)',borderColor:'var(--bad)',color:'#fff'}} onClick=${()=>{delCat(c.id);setDelC(null)}}>Apagar coluna</button><button onClick=${()=>setDelC(null)}>Cancelar</button></div><small className="muted">As vagas e preços desta categoria saem dos lotes. Vendas já registradas continuam no histórico.</small>`:h`<button style=${{color:'var(--bad)'}} onClick=${()=>setDelC(c.id)}>Apagar categoria</button>`}</div>`})}
+ <button className="ghost" onClick=${addCat}>+ Nova categoria (coluna)</button></div></div>
+ <div className="card"><h3>Lotes do workshop</h3><${ET} rows=${S.lots} set=${l.set} del=${l.del} add=${()=>l.add({name:'Novo lote',q:{},p:{},turn:''})} cols=${[{k:'name',l:'Lote',w:'150px'},...S.cats.flatMap(c=>[{l:c.name+' (qtd)',n:1,calc:r=>h`<${Num} v=${r.q&&r.q[c.id]} on=${v=>setLot(r.id,'q',c.id,v)}/>`},{l:c.name+' (R$)',n:1,calc:r=>h`<${Num} step=${10} v=${r.p&&r.p[c.id]} on=${v=>setLot(r.id,'p',c.id,v)}/>`}]),{k:'turn',l:'Virada',t:'d'},{l:'Vagas',n:1,calc:r=>lotQ(S,r)},{l:'Vendidos',n:1,calc:r=>sum(S.sales.filter(x=>x.status!=='Cancelado'&&x.lot===r.name&&x.cat!=='Prático'),x=>x.qty)},{l:'Receita',n:1,calc:r=>brl(sum(S.cats,c=>N(r.q&&r.q[c.id])*N(r.p&&r.p[c.id])))}]}
+ foot=${h`<tr><td>Total</td>${P.catP.map(c=>h`<${React.Fragment} key=${c.id}><td className="num">${c.q}</td><td className="num small muted">${c.q?'média '+brl(c.avg):''}</td><//>`)}<td></td><td className="num" style=${{color:P.wsQ>N(S.meta.capacity)?'var(--bad)':''}}>${P.wsQ}</td><td className="num">${P.soldWs}</td><td className="num">${brl(P.wsRev)}</td><td></td></tr>`}/></div>
  <div className="card"><h3>Imersão prática</h3><${ET} rows=${S.prac} set=${p.set} del=${p.del} add=${()=>p.add({name:'Novo lote',q:0,p:0,turn:''})} cols=${[{k:'name',l:'Lote',w:'150px'},{k:'q',l:'Vagas',t:'n',n:1},{k:'p',l:'Preço (R$)',t:'n',n:1,step:50},{k:'turn',l:'Virada',t:'d'},{l:'Receita',n:1,calc:r=>brl(N(r.q)*N(r.p))}]} foot=${h`<tr><td>Total</td><td className="num">${P.prQ}</td><td></td><td></td><td className="num">${brl(P.prRev)}</td><td></td></tr>`}/><p className="small muted">Vagas do prático não somam pessoas ao workshop.</p></div>
- <div className="card"><h3>Registro de vendas <small>cada linha é uma venda real; só aqui o realizado muda</small></h3><${ET} rows=${S.sales} set=${s.set} del=${s.del} add=${()=>s.add({date:iso(today()),cat:'Prata',lot:S.lots[0]?.name||'',qty:1,price:S.lots[0]?.pp||0,channel:S.channels[0]?.name||'',status:'Reservado',buyer:''})} empty="Nenhuma venda registrada." cols=${[{k:'date',l:'Data',t:'d'},{k:'cat',l:'Categoria',t:'sel',o:['Prata','Ouro','Prático']},{k:'lot',l:'Lote',t:'sel',o:lotNames},{k:'qty',l:'Qtd',t:'n',n:1},{k:'price',l:'Preço (R$)',t:'n',n:1,step:10},{k:'channel',l:'Origem',t:'sel',o:['',...S.channels.map(c=>c.name)]},{k:'status',l:'Status',t:'sel',o:['Reservado','Pago','Cancelado']},{k:'buyer',l:'Referência',ph:'pedido ou cupom'}]}/></div>`;
+ <div className="card"><h3>Registro de vendas <small>cada linha é uma venda real; só aqui o realizado muda</small></h3><${ET} rows=${S.sales} set=${s.set} del=${s.del} add=${()=>s.add({date:iso(today()),cat:S.cats[0]?.name||'Prático',lot:S.lots[0]?.name||'',qty:1,price:(S.lots[0]&&S.cats[0]&&S.lots[0].p?N(S.lots[0].p[S.cats[0].id]):0),channel:S.channels[0]?.name||'',status:'Reservado',buyer:''})} empty="Nenhuma venda registrada." cols=${[{k:'date',l:'Data',t:'d'},{k:'cat',l:'Categoria',t:'sel',o:[...new Set([...S.cats.map(c=>c.name),'Prático',...S.sales.map(x=>x.cat).filter(Boolean)])]},{k:'lot',l:'Lote',t:'sel',o:lotNames},{k:'qty',l:'Qtd',t:'n',n:1},{k:'price',l:'Preço (R$)',t:'n',n:1,step:10},{k:'channel',l:'Origem',t:'sel',o:['',...S.channels.map(c=>c.name)]},{k:'status',l:'Status',t:'sel',o:['Reservado','Pago','Cancelado']},{k:'buyer',l:'Referência',ph:'pedido ou cupom'}]}/></div>`;
 }
 
 /* ---------- 05 patrocinadores ---------- */
@@ -600,9 +613,9 @@ function PMO({S,mut}){
 /* ---------- 12 indicadores ---------- */
 function KPIs({S,P,mut}){
  const k=coll(mut,n=>n.kpis),wl=coll(mut,n=>n.weekly);
- const auto={'Vendas Prata':P.sold.Prata,'Vendas Ouro':P.sold.Ouro,'Vendas prático':P.sold.Prático,'Receita contratada (R$)':P.salesC,'Receita recebida (R$)':P.salesR,'Vagas restantes':N(S.meta.capacity)-P.soldWs,'Empresas mapeadas':S.sp.leads.length,'Propostas enviadas':S.sp.leads.filter(l=>['Proposta enviada','Negociação','Fechado'].includes(l.stage)).length,'Valor em negociação (R$)':P.spNeg,'Valor contratado (R$)':P.spC,'Valor recebido (R$)':P.spR,'Percentual da meta (%)':N(S.sp.goal)?P.spC/N(S.sp.goal)*100:null,'Ticket médio (R$)':P.soldWs?sum(S.sales.filter(s=>s.status!=='Cancelado'&&s.cat!=='Prático'),s=>N(s.qty)*N(s.price))/P.soldWs:null};
+ const auto={...Object.fromEntries(S.cats.map(c=>['Vendas '+c.name,N(P.sold[c.name])])),'Vendas prático':P.sold.Prático,'Receita contratada (R$)':P.salesC,'Receita recebida (R$)':P.salesR,'Vagas restantes':N(S.meta.capacity)-P.soldWs,'Empresas mapeadas':S.sp.leads.length,'Propostas enviadas':S.sp.leads.filter(l=>['Proposta enviada','Negociação','Fechado'].includes(l.stage)).length,'Valor em negociação (R$)':P.spNeg,'Valor contratado (R$)':P.spC,'Valor recebido (R$)':P.spR,'Percentual da meta (%)':N(S.sp.goal)?P.spC/N(S.sp.goal)*100:null,'Ticket médio (R$)':P.soldWs?sum(S.sales.filter(s=>s.status!=='Cancelado'&&s.cat!=='Prático'),s=>N(s.qty)*N(s.price))/P.soldWs:null};
  const gs=[...new Set(S.kpis.map(x=>x.g))];
- const goal=r=>r.goal??PLAN_GOALS[r.k]??null,real=r=>r.k in auto?auto[r.k]:r.real;
+ const catGoal=Object.fromEntries(P.catP.map(c=>['Vendas '+c.name,c.q])),goal=r=>r.goal??catGoal[r.k]??PLAN_GOALS[r.k]??null,real=r=>r.k in auto?auto[r.k]:r.real;
  const sig=r=>{const g=goal(r),v=real(r);if(g==null||v==null||v===0&&!(r.k in auto))return h`<span className="muted small">—</span>`;const lowBetter=/CP|CAC|Custos|Vagas/.test(r.k),ratio=lowBetter?(v?g/v:1):v/g;return h`<span className=${'tag t-'+(ratio>=1?'ok':ratio>=.7?'warn':'bad')}>${pct(ratio*100)}</span>`};
  return h`<${Hd} t="Indicadores" a="e performance." p="Metas e realizado editáveis. Indicadores marcados como automáticos vêm dos registros dos módulos."/>
  ${gs.map(g=>h`<div className="card" key=${g}><h3>${g}</h3><div className="scroll"><table><thead><tr><th>Indicador</th><th className="num">Meta</th><th className="num">Realizado</th><th>Situação</th><th></th></tr></thead><tbody>${S.kpis.filter(x=>x.g===g).map(r=>h`<tr key=${r.id}><td><div className="row" style=${{flexWrap:'nowrap'}}><${EIn} label="Indicador" v=${r.k} on=${v=>k.set(r.id,'k',v)}/>${r.k in auto?h`<small className="muted">automático</small>`:null}</div></td><td className="num"><${Num} v=${goal(r)} on=${v=>k.set(r.id,'goal',v)}/></td><td className="num">${r.k in auto?h`<span>${/R\$/.test(r.k)?brl(auto[r.k]):num(auto[r.k])}</span>`:h`<${Num} v=${r.real} ph="sem dados" on=${v=>k.set(r.id,'real',v)}/>`}</td><td>${sig(r)}</td><td><button className="x" aria-label="Remover indicador" onClick=${()=>k.del(r.id)}>×</button></td></tr>`)}</tbody></table></div><button className="ghost" style=${{marginTop:'10px'}} onClick=${()=>k.add({g,k:'Novo indicador',goal:null,real:null})}>+ Indicador</button></div>`)}
@@ -632,11 +645,19 @@ function Exporter({S,P,close,toast,onImport}){
 
 const MODS=[['visao-geral','Visão geral',Overview],['estrategia','Estratégia do evento',Strategy],['financeiro','Financeiro',Finance],['precificacao','Precificação e lotes',Pricing],['patrocinadores','Patrocinadores',Sponsors],['lancamento','Lançamento e funil',Launch],['trafego','Tráfego pago',Traffic],['calendario','Calendário editorial',Calendar],['barberscore','BarberScore',BarberScore],['inteligencia','Inteligência de mercado',Intel],['gestao','Gestão de projeto',PMO],['indicadores','Indicadores e performance',KPIs]];
 const KEY='obwrm27-draft',STORE='obwrm27-data',IN_CLAUDE=!!(window.claude&&window.claude.use);
-function merge(d){const b=seed();for(const k of Object.keys(b))if(d[k]==null)d[k]=b[k];for(const k of Object.keys(b.meta))if(d.meta[k]==null)d.meta[k]=b.meta[k];return d}
+function migrate(d){
+ if(!d.cats)d.cats=[{id:'prata',name:'Prata'},{id:'ouro',name:'Ouro'}];
+ d.lots.forEach(l=>{if(!l.q){l.q={prata:l.pq??0,ouro:l.oq??0};l.p={prata:l.pp??0,ouro:l.op??0};['pq','pp','oq','op'].forEach(k=>delete l[k])}});
+ const m=d.sim;if(m&&!m.q){const t=N(m.tickets),o=Math.min(N(m.ouro),t);m.q={prata:t-o,ouro:o};m.p={};if(m.pPrata!=null)m.p.prata=m.pPrata;if(m.pOuro!=null)m.p.ouro=m.pOuro;['tickets','ouro','pPrata','pOuro'].forEach(k=>delete m[k])}
+ if(d.vastoAlt&&d.vastoAlt.cat==null)d.vastoAlt.cat=d.cats.some(c=>c.id==='ouro')?'ouro':(d.cats[0]?d.cats[0].id:'');
+ const base=MODS.map(([id,label])=>({id,label,hidden:false}));
+ if(!d.menu)d.menu=base;else base.forEach(b=>{if(!d.menu.some(x=>x.id===b.id))d.menu.push(b)});
+ return d}
+function merge(d){const b=seed();for(const k of Object.keys(b))if(d[k]==null)d[k]=b[k];for(const k of Object.keys(b.meta))if(d.meta[k]==null)d.meta[k]=b.meta[k];return migrate(d)}
 
 function App({init,savedJson,base}){
  const [S,setS]=useState(init),[route,setRoute]=useState(()=>location.hash.slice(1)||'visao-geral');
- const [menu,setMenu]=useState(false),[modal,setModal]=useState(null),[msg,setMsg]=useState(''),[saved,setSaved]=useState(savedJson),[art,setArt]=useState(undefined),[busy,setBusy]=useState(false),[draft,setDraft]=useState(null);
+ const [menu,setMenu]=useState(false),[editMenu,setEditMenu]=useState(false),[modal,setModal]=useState(null),[msg,setMsg]=useState(''),[saved,setSaved]=useState(savedJson),[art,setArt]=useState(undefined),[busy,setBusy]=useState(false),[draft,setDraft]=useState(null);
  const mut=f=>setS(s=>{const n=structuredClone(s);f(n);return n});
  const P=useMemo(()=>compute(S),[S]);
  const toast=t=>{setMsg(t);clearTimeout(window.__t);window.__t=setTimeout(()=>setMsg(''),4200)};
@@ -654,10 +675,12 @@ function App({init,savedJson,base}){
    const doc='<!DOCTYPE html>\n<html lang="pt-BR">\n<head data-own>\n'+head+'\n</head>\n<body>\n<div id="root" data-own></div>\n<script type="application/json" id="data" data-own>'+json.replace(/</g,'\\u003c')+'<\/script>\n'+libs+'\n</body>\n</html>';
    await art.publish(doc);try{localStorage.removeItem(KEY)}catch(e){}setSaved(json);toast('Salvo. A página vai recarregar com os dados novos.')}
   catch(e){const c=e?.code||e?.name||'';toast(/not_writer|not_granted/.test(c)?'Você só tem acesso de leitura. Use Exportar para guardar uma cópia.':/conflict/.test(c)?'Outra pessoa salvou antes. A página vai recarregar com a versão dela.':'Não foi possível salvar agora. Exporte o JSON por segurança.')}finally{setBusy(false)}};
- const cur=MODS.find(m=>m[0]===route)||MODS[0],Mod=cur[2];
+ const cur=MODS.find(m=>m[0]===route)||MODS[0],Mod=cur[2];const curLabel=(S.menu.find(x=>x.id===cur[0])||{}).label;
  const statusTone={Planejamento:'az','Em validação':'warn','Em execução':'ok','Vendas abertas':'ok',Concluído:'ok',Pausado:'bad'}[S.meta.status]||'mut';
  return h`<div className=${'app'+(menu?' menu':'')}><div className="scrim" onClick=${()=>setMenu(false)}></div><aside className="side" id="menu" aria-label="Menu de módulos"><button className="close" aria-label="Fechar menu" onClick=${()=>setMenu(false)}>×</button><div className="brand"><b>Over Barber Academy</b><span>Command Center</span></div><div className="logo-slot">Espaço reservado: logos da Over Barber Academy e de Ronan Mendes</div>
- <nav className="nav" aria-label="Módulos">${MODS.map(([id,l],i)=>h`<a key=${id} href=${'#'+id} onClick=${()=>setMenu(false)} className=${cur[0]===id?'on':''} aria-current=${cur[0]===id?'page':null}><i>${String(i+1).padStart(2,'0')}</i>${l}</a>`)}</nav><small>Modelo reutilizável para próximas edições do RM Group.</small></aside>
+ ${!editMenu?h`<nav className="nav" aria-label="Módulos">${S.menu.filter(x=>!x.hidden&&MODS.some(m=>m[0]===x.id)).map((x,i)=>h`<a key=${x.id} href=${'#'+x.id} onClick=${()=>setMenu(false)} className=${cur[0]===x.id?'on':''} aria-current=${cur[0]===x.id?'page':null}><i>${String(i+1).padStart(2,'0')}</i>${x.label}</a>`)}</nav><button className="menu-edit" onClick=${()=>setEditMenu(true)}>Editar menu</button>`
+ :h`<div className="nav-edit">${S.menu.map((x,i)=>h`<div key=${x.id} className=${'ne'+(x.hidden?' off':'')}><input aria-label="Nome no menu" value=${x.label} onChange=${e=>mut(n=>{n.menu[i].label=e.target.value})}/><button aria-label="Subir" disabled=${i===0} onClick=${()=>mut(n=>{const a=n.menu;[a[i-1],a[i]]=[a[i],a[i-1]]})}>↑</button><button aria-label="Descer" disabled=${i===S.menu.length-1} onClick=${()=>mut(n=>{const a=n.menu;[a[i+1],a[i]]=[a[i],a[i+1]]})}>↓</button><button aria-label=${x.hidden?'Mostrar':'Ocultar'} title=${x.hidden?'Mostrar no menu':'Ocultar do menu'} onClick=${()=>mut(n=>{n.menu[i].hidden=!n.menu[i].hidden})}>${x.hidden?'Mostrar':'Ocultar'}</button></div>`)}
+  <div className="row"><button className="menu-edit" onClick=${()=>setEditMenu(false)}>Concluir</button><button className="menu-edit" onClick=${()=>mut(n=>{n.menu=MODS.map(([id,label])=>({id,label,hidden:false}))})}>Restaurar padrão</button></div></div>`}<small>Modelo reutilizável para próximas edições do RM Group.</small></aside>
  <div><header className="top"><button className="burger" aria-label="Abrir menu" aria-expanded=${menu} aria-controls="menu" onClick=${()=>setMenu(true)}>☰</button><h2>${S.meta.name}</h2><div className="meta"><span>${S.meta.date?h`<b>${brd(S.meta.date)}</b>`:h`<b>Data a definir</b> · referência março de 2027`}</span>${P.days!=null?h`<span><b>${P.days>0?P.days+' dias':P.days===0?'É hoje':'Realizado há '+(-P.days)+' dias'}</b>${P.days>0?' para o evento':''}</span>`:null}<span>${S.meta.local}</span><span className=${'tag t-'+statusTone}>${S.meta.status}</span></div>
  <div className="acts"><button onClick=${()=>setModal('prem')}>Premissas</button><button onClick=${()=>setModal('exp')}>Exportar</button><button className="pri" onClick=${save} disabled=${busy||!dirty} title=${IN_CLAUDE?(art===null?'Salvamento indisponível nesta visualização':'Salva os dados na própria página'):'Salva os dados neste navegador'}>${busy?'Salvando…':dirty?'Salvar':'Salvo'}</button></div></header>
  ${draft?h`<div className="banner">Há alterações locais não salvas de ${new Date(draft.at).toLocaleString('pt-BR')}.<button onClick=${()=>{setS(merge(JSON.parse(draft.json)));setDraft(null)}}>Restaurar</button><button className="ghost" onClick=${()=>{try{localStorage.removeItem(KEY)}catch(e){}setDraft(null)}}>Descartar</button></div>`:null}
@@ -670,7 +693,7 @@ function App({init,savedJson,base}){
 
 let saved=null,init,base='';
 try{let raw=document.getElementById('data').textContent.trim();if(!IN_CLAUDE){try{const l=localStorage.getItem(STORE);if(l)raw=l}catch(e){}}const d=JSON.parse(raw||'{}');if(d&&d.meta){init=merge(d);base=raw}}catch(e){}
-if(!init){init=seed();saved=JSON.stringify(init)}else saved=JSON.stringify(init);
+if(!init){init=merge(seed());saved=JSON.stringify(init)}else saved=JSON.stringify(init);
 const start=hot=>{const s=hot&&hot.S?hot.S:init;ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} init=${s} savedJson=${saved} base=${base}/>`)};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
