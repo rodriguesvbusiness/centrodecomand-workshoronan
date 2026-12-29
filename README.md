@@ -1,23 +1,9 @@
-# Command Center — Workshop Ronan Mendes 2027
+# Command Center — Visagismo Classe A 2027
 
-Painel de planejamento e gestão do Workshop de Visagismo com Ronan Mendes (Over Barber Academy · RM Group).
+Central de planejamento, finanças, comercial e operação do Visagismo Classe A 2027 (Over Barber Academy, convidado Ronan Mendes, Vasto Fortaleza).
 
-Página única em `index.html`, sem build. React, ReactDOM e htm carregam por CDN, e as fontes vêm do Google Fonts.
+Página única (`index.html`), sem build. Na Vercel, os dados ficam salvos no navegador de quem usa (botão Salvar). Para levar a outro dispositivo, use Exportar → JSON e Importar.
 
-## Deploy na Vercel
+Módulos: Dashboard executivo, Planejamento estratégico, Gestão financeira (orçamento e DRE), Simulador de viabilidade, Fluxo de caixa, Ingressos e precificação (lotes, ocupação e prático), CRM comercial, Patrocinadores, Embaixadores e ranking, Marketing e tráfego, Calendário editorial, Funil de vendas (Bowtie e BarberScore), Cronograma e tarefas, Operação e logística, Ecossistema, Riscos e pendências, Histórico de decisões.
 
-1. Na Vercel, clique em **Add New → Project** e importe este repositório.
-2. Em **Framework Preset**, escolha **Other**. Deixe Build Command e Output Directory vazios.
-3. Clique em **Deploy**.
-
-## Edição
-
-Tudo é editável na própria página: tarefas, responsáveis, equipe, funções, frentes, estratégia, fases, funis, perguntas do BarberScore, indicadores, listas e valores. Cada quadro Kanban tem um + no topo de cada coluna para criar itens, e a exclusão pede confirmação. Os nomes cadastrados em Gestão de projeto → Equipe aparecem como sugestão em todos os campos de responsável.
-
-O menu lateral também é editável (Editar menu): renomear, reordenar e ocultar módulos. Em Precificação e lotes, as categorias de ingresso viram colunas: dá para criar, renomear e apagar, e o simulador, a visão geral e os indicadores se ajustam.
-
-## Dados
-
-- **Salvar** guarda os dados no navegador de quem está usando (localStorage). Eles não são compartilhados entre pessoas ou dispositivos.
-- **Exportar** baixa os dados em JSON ou CSV. **Importar** recarrega um JSON exportado.
-- A página tem `noindex`, mas qualquer pessoa com o link consegue abri-la. Ela contém valores internos de cachê, custos e preços. Proteja o acesso na Vercel (Settings → Deployment Protection) se o link for circular.
+Não há integração ativa com checkout (BarbSuite, Asaas), CRM externo ou gerenciador de anúncios: os registros são manuais.
