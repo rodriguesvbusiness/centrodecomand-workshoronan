@@ -8,14 +8,8 @@
 <meta name="claude:search" content="Painel interativo de planejamento e gestão de um workshop de visagismo da Over Barber Academy. Reúne visão executiva, simulador financeiro, lotes de ingressos, CRM de patrocinadores, funil de lançamento, tráfego pago, calendário editorial, teste demonstrativo de diagnóstico, PMO e indicadores. Visual em azul e bege, com tipografia editorial. Também chamado de command center, dashboard de evento ou central de projeto." data-own>
 <link rel="preconnect" href="https://fonts.googleapis.com" data-own>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" data-own>
+<link rel="stylesheet" href="/theme.css" data-own>
 <style data-own>
-:root{color-scheme:light dark;--bg:light-dark(#EEEBE5,#0F0F15);--sf:light-dark(#FFFFFF,#18181F);--sf2:light-dark(#F6F4EF,#21212B);--ink:light-dark(#111114,#EEEBE5);--mut:light-dark(#666361,#A9A6A0);--ln:light-dark(rgba(17,17,20,.13),rgba(238,235,229,.14));--az:light-dark(#2B2BD8,#8585FF);--azs:light-dark(#DCDCFA,#2A2A66);--ok:light-dark(#16794C,#4CC38A);--bad:light-dark(#C3302A,#FF6B5F);--warn:light-dark(#9A6400,#F2B23A);--c2:light-dark(#111114,#EEEBE5);--c3:light-dark(#9C9A94,#77756F);--c4:light-dark(#B8B8F4,#4A4AB8)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
-em,.serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
-h1,h2,h3{font-weight:500;letter-spacing:-.02em;margin:0}
-button,input,select,textarea{font:inherit;color:inherit}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -37,7 +31,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 details.card>summary{cursor:pointer;font-weight:500}
 .app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
 .side{background:#2B2BD8;color:#fff;padding:24px 16px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:20px}
-.brand{padding:0 8px}.brand b{display:block;font:500 15px/1.2 "Instrument Sans";letter-spacing:.01em}.brand span{font:italic 24px/1.1 "Instrument Serif"}
 .logo-slot{border:1px dashed rgba(255,255,255,.45);border-radius:6px;padding:10px;font-size:12px;opacity:.85}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{color:#fff;text-decoration:none;padding:9px 10px;border-radius:6px;display:flex;gap:10px;font-size:14px;opacity:.88}
@@ -49,13 +42,9 @@ details.card>summary{cursor:pointer;font-weight:500}
 .top{position:sticky;top:0;z-index:5;background:var(--sf);border-bottom:1px solid var(--ln);padding:12px 28px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
 .top h2{font-size:17px}.top .meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mut);font-size:13px;align-items:center}
 .top .meta b{color:var(--ink);font-weight:500}.top .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-button{cursor:pointer;border-radius:6px;border:1px solid var(--ln);background:var(--sf);padding:8px 14px;min-height:38px}
-button.pri{background:var(--az);border-color:var(--az);color:#fff}button.ghost{background:transparent}
-button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--az);outline-offset:2px}
 main{padding:28px 28px 80px;display:flex;flex-direction:column;gap:22px;max-width:1500px}
 .hd{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;justify-content:space-between}
 .hd h1{font-size:clamp(30px,4vw,46px);line-height:1.04}.hd p{color:var(--mut);max-width:70ch;margin:6px 0 0}
-.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:20px}
 .card>h3{font-size:17px;margin-bottom:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.card>h3 small{color:var(--mut);font-size:13px;font-weight:400}
 .g{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 .kpi{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
@@ -127,24 +116,25 @@ details.ed{margin-top:12px}details.ed summary{cursor:pointer;color:var(--az);fon
 @media(max-width:900px){.app{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);height:100dvh;z-index:40;transform:translateX(-102%);transition:transform .25s ease;box-shadow:0 0 40px rgba(0,0,0,.3)}.app.menu .side{transform:none}.app.menu .scrim{display:block;position:fixed;inset:0;z-index:39;background:rgba(10,10,20,.45)}.burger{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;font-size:22px;line-height:1}.side .close{display:block;position:absolute;top:14px;right:12px;background:none;border:0;color:#fff;font-size:24px;width:44px;height:44px;padding:0}.top .acts{margin-left:0}main,.top{padding-left:16px;padding-right:16px}.week{grid-template-columns:1fr}.week>div{min-height:0}}
 @media(max-width:600px){table{font-size:13px}.bar{grid-template-columns:minmax(0,1fr) auto}.bar .tr{grid-column:1/-1;grid-row:2}}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js" data-own></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js" data-own></script>
-<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js" data-own></script>
+<script src="/vendor/react.js" data-own></script>
+<script src="/vendor/react-dom.js" data-own></script>
+<script src="/vendor/htm.js" data-own></script>
+<script src="/client.js"></script>
 <script id="app" data-own>
 {
 const {useState,useMemo,useEffect,useRef}=React;
 const h=htm.bind(React.createElement);
 const uid=()=>Math.random().toString(36).slice(2,9);
-const N=v=>(v===''||v==null||isNaN(+v))?0:+v;
-const sum=(a,f)=>a.reduce((t,x)=>t+N(f(x)),0);
+
+
 const brl=v=>{if(v==null||!isFinite(v))return '—';const d=Math.abs(Math.round(v*100)%100)?2:0;return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:d,maximumFractionDigits:d})};
 const num=v=>(v==null||!isFinite(v))?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:1});
 const pct=v=>(v==null||!isFinite(v))?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
-const pD=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const brd=s=>{const d=typeof s==='string'?pD(s):s;return d?d.toLocaleDateString('pt-BR'):'—'};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+
 
 /* ---------- vocabulário ---------- */
 const INFO=['Confirmado','Premissa','Aprovado','Em negociação','Pendente de validação','Concluído'];
@@ -310,12 +300,12 @@ function Intel({S,mut}){
 /* ================= v2 · Visagismo Classe A 2027 ================= */
 Object.assign(INFOC,{'Estimativa':'warn','Proposto':'warn','Planejado':'warn','Valor informado':'mut','Negociado — formalização pendente':'warn','Valor negociado confirmado':'ok','Pago parcialmente':'az','Cancelado':'bad','Confirmada':'ok','Proposta':'warn','Aprovada':'ok','Em validação':'warn','Substituída':'mut','Revogada':'bad','Crítica':'bad','Alta':'warn','Média':'az','Baixa':'mut','Aberta':'warn','Resolvida':'ok','Em andamento':'az','Bloqueado':'bad','Pendente':'warn','Mitigado':'ok','Monitorar':'az','Previsto':'warn','Realizado':'ok','Potencial':'warn','Em negociação':'az','Convertida':'ok','Descartada':'mut','Não se aplica':'mut','Ajustes solicitados':'bad'});
 const CRMST=['Lead captado','Lead qualificado','Contato realizado','Interessado','Checkout iniciado','Negociação','Pagamento pendente','Venda confirmada','Comparecimento','Pós-evento','Nova oportunidade','Cancelado'];
-const CONF=['Venda confirmada','Comparecimento','Pós-evento','Nova oportunidade'];
+
 const PRODS=['Workshop','Prático','Workshop + prático','Cortesia'];
 const SPST2=['Mapeado','Contato inicial','Qualificado','Reunião agendada','Proposta enviada','Negociação','Fechado','Acompanhamento de entrega','Pós-evento','Perdido'];
-const SPWON=['Fechado','Acompanhamento de entrega','Pós-evento'];
+
 const BST=['Estimativa','Proposto','Planejado','Valor informado','Negociado — formalização pendente','Valor negociado confirmado','Contratado','Pago parcialmente','Pago','Cancelado'];
-const BCOMMIT=['Valor negociado confirmado','Contratado','Pago parcialmente','Pago'];
+
 const BTYPE=['Custo fixo','Custo variável','Despesa comercial','Despesa operacional'];
 const PRI=['P0','P1','P2','P3'];
 const LOTST=['Planejado','Aberto','Encerrado','Esgotado','Pausado'];
@@ -329,7 +319,7 @@ const APPR=['Não se aplica','Pendente','Aprovado','Ajustes solicitados'];
 const MONTHS=[['2026-12','Dez/2026'],['2027-01','Jan/2027'],['2027-02','Fev/2027'],['2027-03','Mar/2027'],['2027-04','Abr/2027']];
 const DST=['Proposta','Aprovada','Em validação','Substituída','Revogada'];
 const OPST=['Pendente','Em andamento','Concluído','Bloqueado','Não se aplica'];
-const isWs=r=>r.prod==='Workshop'||r.prod==='Workshop + prático',isPr=r=>r.prod==='Prático'||r.prod==='Workshop + prático';
+
 const tone=v=>v>0?'ok':v<0?'bad':'';
 const SPOLD={'Contato iniciado':'Contato inicial','Reunião':'Reunião agendada'};
 
@@ -442,89 +432,7 @@ function upgrade2(d){
 }
 
 /* ---------- cálculos centrais ---------- */
-function occCalc(S,ctx){
- const A=ctx.ambC,spPlan=sum(S.sp.quotas,q=>N(q.q)*N(q.tk??1)),spWon=S.sp.leads.filter(l=>SPWON.includes(l.stage)).length*N((S.sp.quotas[0]||{}).tk??1);
- const courtBy=c=>sum(S.crm.filter(r=>r.prod==='Cortesia'&&CONF.includes(r.stage)&&((r.occCat||'conv')===c.id||r.occCat===c.name)),r=>N(r.qty)||1);
- const rows=S.occ.cats.map(c=>{let auto=null,val;
-  if(c.kind==='pay'){auto=Math.max(ctx.lotsQ,ctx.soldWs+ctx.resvWs);val=auto}
-  else if(c.kind==='sp'){auto=Math.max(spPlan,spWon);val=auto+N(c.qty)}
-  else if(c.kind==='amb'){auto=Math.max(A,courtBy(c));val=auto+N(c.qty)}
-  else val=N(c.qty)+courtBy(c);
-  return {...c,auto,val}});
- const ov=N(S.occ.overlap);
- const phys=sum(rows.filter(r=>r.phys),r=>r.val)-ov,food=sum(rows.filter(r=>r.food),r=>r.val)-ov;
- const nonPay=sum(rows.filter(r=>r.phys&&r.kind!=='pay'),r=>r.val)-ov;
- const commercial=Math.max(0,N(S.meta.physLimit)-nonPay);
- const excess=Math.max(0,food-N(S.meta.foodLimit)),billable=sum(rows.filter(r=>r.food&&r.charge&&!r.exempt),r=>r.val);
- const excessBill=Math.min(excess,Math.max(0,billable-ov)),excessCost=excessBill*N(S.meta.extraCost);
- const court=sum(S.crm.filter(r=>r.prod==='Cortesia'&&CONF.includes(r.stage)),r=>N(r.qty)||1);
- return {rows,phys,food,nonPay,commercial,excess,excessBill,excessCost,overPhys:phys>N(S.meta.physLimit),remaining:commercial-ctx.soldWs-ctx.resvWs,court,courtTot:court+A};
-}
-function ambCalc(S){
- const cfg=S.ambCfg;
- const L=S.amb.map(a=>{const mine=S.crm.filter(r=>a.name&&r.amb===a.name),conf=mine.filter(r=>CONF.includes(r.stage)&&r.prod!=='Cortesia');
-  const sales=sum(conf.filter(isWs),r=>N(r.qty)||1),gross=sum(conf,r=>(N(r.qty)||1)*(N(r.vWs)+N(r.vPr))),disc=sum(conf,r=>r.disc);
-  const leads=Math.max(N(a.leads),mine.length);
-  return {...a,sales,gross,disc,net:gross-disc,leads,conv:leads?sales/leads*100:null,ok:sales>=N(cfg.min)}});
- const rank=[...L].sort((a,b)=>b.sales-a.sales||b.net-a.net);rank.forEach((a,i)=>a.pos=i+1);
- const contemplated=Math.min(L.filter(a=>a.ok).length,cfg.maxCourt==null||cfg.maxCourt===''?Infinity:N(cfg.maxCourt));
- return {L:rank,contemplated};
-}
-function feeRates(S){const f=S.fees;if(f.mode==='consolidado'){const r=N(f.total)/100;return {ws:{imp:0,tax:r},pr:{imp:0,tax:r},sp:{imp:0,tax:S.meta.feeOnSponsor?r:0},ot:{imp:0,tax:r}}}const o={};['ws','pr','sp','ot'].forEach(k=>{o[k]={imp:N(f.src[k].imp)/100,tax:N(f.src[k].tax)/100}});return o}
-function compute(S){
- const catP=S.cats.map(c=>{const q=sum(S.lots,l=>l.q&&l.q[c.id]),rev=sum(S.lots,l=>N(l.q&&l.q[c.id])*N(l.p&&l.p[c.id]));return {id:c.id,name:c.name,q,rev,avg:q?rev/q:0}});
- const lotsQ=sum(catP,x=>x.q),lotsRev=sum(catP,x=>x.rev),lotsDisc=sum(S.lots,l=>lotQ(S,l)*N(l.disc));
- const prQ=sum(S.prac,l=>l.q),prRev=sum(S.prac,l=>N(l.q)*N(l.p));
- /* CRM */
- const q=r=>N(r.qty)||1,live=S.crm.filter(r=>r.stage!=='Cancelado'),conf=S.crm.filter(r=>CONF.includes(r.stage)),pend=S.crm.filter(r=>r.stage==='Pagamento pendente');
- const paidC=conf.filter(r=>r.prod!=='Cortesia');
- const soldWs=sum(paidC.filter(isWs),q),soldPr=sum(paidC.filter(isPr),q),resvWs=sum(pend.filter(isWs),q),resvPr=sum(pend.filter(isPr),q);
- const gWs=sum(paidC,r=>q(r)*N(r.vWs)),gPr=sum(paidC,r=>q(r)*N(r.vPr)),cDisc=sum(paidC,r=>r.disc),cRef=sum(paidC,r=>r.refund),cPaid=sum(paidC,r=>r.paid);
- const both=sum(paidC.filter(r=>r.prod==='Workshop + prático'),q);
- /* lote: vendidos e reservas */
- const lotStat=S.lots.map(l=>{const m=paidC.filter(r=>isWs(r)&&r.lot===l.name),rs=pend.filter(r=>isWs(r)&&r.lot===l.name),sold=sum(m,q),resv=sum(rs,q),rev=sum(m,r=>q(r)*N(r.vWs)-N(r.disc));return {id:l.id,sold,resv,rev,avail:lotQ(S,l)-sold-resv,eff:sold?rev/sold:null}});
- /* patrocínio */
- const fin=S.sp.leads.filter(l=>l.type!=='Permuta'),won=fin.filter(l=>SPWON.includes(l.stage));
- const spC=sum(won,l=>l.contr),spR=sum(fin,l=>l.recv),spPerm=sum(S.sp.leads.filter(l=>SPWON.includes(l.stage)&&l.type!=='Dinheiro'),l=>l.permuta);
- const spOpen=fin.filter(l=>!SPWON.includes(l.stage)&&!['Perdido','Mapeado'].includes(l.stage)),lv=l=>N(l.neg)||N(l.prop);
- const spNeg=sum(spOpen,lv),spW=sum(spOpen,l=>lv(l)*N(l.prob)/100),spPlan=sum(S.sp.quotas,x=>N(x.q)*N(x.v));
- /* outras receitas */
- const otPlan=sum(S.otherRev,x=>x.v),otR=sum(S.otherRev,x=>x.recv);
- /* embaixadores e ocupação */
- const AM=ambCalc(S);
- const O=occCalc(S,{ambC:AM.contemplated,lotsQ,soldWs,resvWs});
- /* custos */
- const costs=S.costs.map(c=>({...c,val:c.status==='Cancelado'?0:((c.contr!=null&&c.contr!=='')?N(c.contr):N(c.orc)),permuta:0}));
- S.sp.leads.filter(l=>l.type!=='Dinheiro'&&SPWON.includes(l.stage)&&l.costId&&N(l.saving)>0).forEach(l=>{const c=costs.find(c=>c.id===l.costId);if(c){const s=Math.min(N(l.saving),c.val);c.permuta+=s;c.val-=s}});
- costs.forEach(c=>{const lk=sum(S.cash.filter(x=>x.ref===c.id&&x.type==='Saída'&&x.st==='Realizado'),x=>x.v);c.pago=Math.max(N(c.pago),lk)||c.pago;c.saldo=Math.max(0,c.val-N(c.pago))});
- const excessLine=O.excessCost;
- const byType=t=>sum(costs.filter(c=>c.tipo===t),c=>c.val)+(t==='Custo variável'?excessLine:0);
- const costTot=sum(costs,c=>c.val)+excessLine,cC=sum(costs.filter(c=>BCOMMIT.includes(c.status)||N(c.pago)>0),c=>c.val),cP=sum(costs,c=>c.pago),orcTot=sum(S.costs,c=>c.orc);
- /* DRE projetada */
- const R=feeRates(S);
- const dre=(g,disc,ref)=>{const base={ws:Math.max(0,g.ws-disc-ref),pr:g.pr,sp:g.sp,ot:g.ot};const imp=sum(Object.keys(base),k=>base[k]*R[k].imp),tax=sum(Object.keys(base),k=>base[k]*R[k].tax);const gross=g.ws+g.pr+g.sp+g.ot,net=gross-disc-ref-imp-tax;return {g,gross,disc,ref,imp,tax,net}};
- const plan=dre({ws:lotsRev,pr:prRev,sp:spPlan,ot:otPlan},lotsDisc,0);
- /* realizado: métodos de pagamento substituem a taxa da fonte no modo detalhado */
- const real0=dre({ws:gWs,pr:gPr,sp:spC,ot:otR},cDisc,cRef);
- if(S.fees.mode==='detalhado'){let adj=0;paidC.forEach(r=>{const m=S.fees.methods.find(x=>x.name===r.forma);if(m&&m.rate!=null&&m.rate!==''){const v=q(r)*(N(r.vWs)+N(r.vPr))-N(r.disc)-N(r.refund),src=(q(r)*N(r.vWs)*R.ws.tax+q(r)*N(r.vPr)*R.pr.tax)*(v/Math.max(1,q(r)*(N(r.vWs)+N(r.vPr))));adj+=v*N(m.rate)/100-src}});real0.tax+=adj;real0.net-=adj}
- const profit=plan.net-costTot,margin=plan.gross?profit/plan.gross*100:null;
- const fr=plan.gross?(plan.disc+plan.imp+plan.tax)/plan.gross:0;
- const be=fr<1?costTot/(1-fr):null,need=fr<1?(costTot+N(S.meta.profitGoal))/(1-fr):null,sponNeed=need!=null?Math.max(0,need-lotsRev-prRev-otPlan):null;
- const realProfit=real0.net-cC;
- const ds=S.meta.dateStatus==='Confirmada'?pD(S.meta.dateWs):null,days=ds?Math.round((ds-today())/864e5):null;
- /* tarefas */
- const tDone=S.tasks.filter(t=>t.status==='Concluído').length;
- /* marketing */
- const mk=S.mkt,inv=sum(mk,x=>x.inv),mSales=sum(mk,x=>x.sales),mRev=sum(mk,x=>x.rev);
- const crmLeads=S.crm.filter(r=>r.prod!=='Cortesia').length,convRate=crmLeads?sum(paidC,q)/crmLeads*100:null;
- const commExp=sum(costs.filter(c=>c.tipo==='Despesa comercial'),c=>N(c.pago)),cacMedia=mSales?inv/mSales:null,soldAll=soldWs+soldPr-both;
- const cacTot=soldAll?(Math.max(inv,commExp)+cDisc)/soldAll:null,roas=inv?mRev/inv:null;
- return {catP,lotsQ,lotsRev,lotsDisc,wsQ:lotsQ,wsRev:lotsRev,prQ,prRev,avgWs:lotsQ?lotsRev/lotsQ:0,avgPr:prQ?prRev/prQ:0,lotStat,
-  soldWs,soldPr,resvWs,resvPr,both,gWs,gPr,cDisc,cRef,cPaid,salesNet:gWs+gPr-cDisc-cRef,
-  spC,spR,spPerm,spNeg,spW,spPlan,spon:spPlan,otPlan,otR,AM,O,costs,costTot,excessLine,byType,cC,cP,orcTot,R,plan,real:real0,
-  rev:plan.gross,fees:plan.imp+plan.tax,profit,margin,fr,be,need,sponNeed,realProfit,days,tDone,tTot:S.tasks.length,inv,mSales,mRev,crmLeads,convRate,cacMedia,cacTot,roas,sold:{Prático:soldPr}};
-}
-const lotQ=(S,l)=>sum(S.cats,c=>l.q&&l.q[c.id]);
+const { N, sum, pD, today, CONF, SPWON, BCOMMIT, isWs, isPr, occCalc, ambCalc, feeRates, compute, lotQ } = window.calculations;
 
 /* ---------- simulador ---------- */
 const PRESETS={conservador:['Conservador',{tickets:60,ticket:500,prac:6,nSp:4,quota:2000}],base:['Base',{tickets:78,ticket:550,prac:12,nSp:7,quota:2000}],lotacao:['Lotação comercial',{tickets:100,ticket:550,prac:12,nSp:7,quota:2000}],estrategico:['Estratégico',{tickets:100,ticket:575,prac:12,nSp:7,quota:24000/7}]};
@@ -1033,14 +941,14 @@ function Exporter({S,P,close,toast,onImport}){
  ['Decisões (CSV)','decisoes.csv',()=>CSV(S.decisions,[['date','Data'],['subj','Assunto'],['prev','Anterior'],['dec','Decisão'],['why','Justificativa'],['resp','Responsável'],['fin','Impacto financeiro'],['st','Status'],['src','Fonte'],['next','Próxima ação']]),'text/csv']];
  const save=async(f)=>{const data=f[2]();if(!(window.claude&&window.claude.use)){try{const u=URL.createObjectURL(new Blob([data],{type:f[3]+';charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=f[1];document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);toast('Download iniciado: '+f[1])}catch(e){toast('Não foi possível baixar.')}return}try{const dl=await (window.claude?.use?window.claude.use('downloads'):null);if(dl){await dl.save({filename:f[1],data});toast('Arquivo enviado para download: '+f[1]);return}}catch(e){}
   try{await navigator.clipboard.writeText(data);toast('Download indisponível aqui. Conteúdo copiado.')}catch(e){toast('Não foi possível baixar nem copiar nesta visualização.')}};
- const imp=e=>{const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const d=JSON.parse(t);if(!d.meta||!d.lots||!d.costs)throw 0;onImport(d);toast('Dados importados. Clique em Salvar para manter.');close()}catch(x){toast('Arquivo inválido: use um JSON exportado por este painel.')}})};
+ const imp=e=>{const file=e.target.files[0];if(!file)return;file.text().then(t=>{try{const d=JSON.parse(t);if(!d.meta||!d.lots||!d.costs)throw 0;onImport(d);close()}catch(x){toast('Arquivo inválido: use um JSON exportado por este painel.')}})};
  return h`<div className="modal" onClick=${e=>e.target===e.currentTarget&&close()}><div role="dialog" aria-label="Exportar e importar"><div className="row" style=${{justifyContent:'space-between'}}><h3>Exportar e importar</h3><button onClick=${close}>Fechar</button></div>
  <div className="stack-list">${files.map(f=>h`<div key=${f[1]} className="row" style=${{justifyContent:'space-between',borderBottom:'1px solid var(--ln)',paddingBottom:'8px'}}><span>${f[0]}</span><div className="row"><button onClick=${()=>save(f)}>Baixar</button><button className="ghost" onClick=${()=>navigator.clipboard.writeText(f[2]()).then(()=>toast('Copiado.'),()=>toast('Cópia recusada pelo navegador.'))}>Copiar</button></div></div>`)}</div>
  <${F} l="Importar JSON exportado deste painel"><input type="file" accept="application/json,.json" onChange=${imp}/><//><p className="small muted">A importação substitui os dados abertos. Não há integração ativa com checkout, CRM externo ou gerenciador de anúncios.</p></div></div>`;
 }
 
 const MODS=[['visao-geral','Dashboard executivo',Overview],['estrategia','Planejamento estratégico',Strategy],['financeiro','Gestão financeira',Finance],['simulador','Simulador de viabilidade',Simulator],['caixa','Fluxo de caixa',Cash],['precificacao','Ingressos e precificação',Pricing],['crm','CRM comercial',CRM],['patrocinadores','Patrocinadores',Sponsors],['embaixadores','Embaixadores e ranking',Ambassadors],['marketing','Marketing e tráfego',Marketing],['calendario','Calendário editorial',Calendar],['funil','Funil de vendas',Funnel],['tarefas','Cronograma e tarefas',Tasks],['operacao','Operação e logística',Ops],['ecossistema','Ecossistema e Revenue Architecture',Eco],['riscos','Riscos e pendências',Risks],['decisoes','Histórico de decisões',Decisions],['barberscore','BarberScore (teste)',BarberScore],['inteligencia','Inteligência de mercado',Intel],['indicadores','Indicadores e metas',KPIs]];
-const KEY='obwrm27-draft',STORE='obwrm27-data',IN_CLAUDE=!!(window.claude&&window.claude.use);
+let KEY='';const STORE='obwrm27-data',IN_CLAUDE=false;
 const RENAMED={lancamento:'marketing',trafego:'marketing',gestao:'tarefas'};
 function migrate(d){
  if(!d.cats)d.cats=[{id:'prata',name:'Prata'},{id:'ouro',name:'Ouro'}];
@@ -1053,28 +961,41 @@ function migrate(d){
 function merge(d){const b=seed(),skip=(d.v||1)>=2?['sales','checklist','vastoAlt']:[];for(const k of Object.keys(b))if(d[k]==null&&!skip.includes(k))d[k]=b[k];for(const k of Object.keys(b.meta))if(d.meta[k]==null&&k!=='date')d.meta[k]=b.meta[k];return migrate(d)}
 
 
-function App({init,savedJson,base}){
+function App({init,savedJson,base,identity}){
  const [S,setS]=useState(init),[route,setRoute]=useState(()=>location.hash.slice(1)||'visao-geral');
  const [menu,setMenu]=useState(false),[editMenu,setEditMenu]=useState(false),[modal,setModal]=useState(null),[msg,setMsg]=useState(''),[saved,setSaved]=useState(savedJson),[art,setArt]=useState(undefined),[busy,setBusy]=useState(false),[draft,setDraft]=useState(null);
- const mut=f=>setS(s=>{const n=structuredClone(s);f(n);return n});
+ const [remote,setRemote]=useState(base);
+ const mut=f=>{if(busy)return;setS(s=>{const n=structuredClone(s);f(n);return n})};
  const P=useMemo(()=>compute(S),[S]);
  const toast=t=>{setMsg(t);clearTimeout(window.__t);window.__t=setTimeout(()=>setMsg(''),4200)};
  const json=useMemo(()=>JSON.stringify(S),[S]),dirty=json!==saved;
  useEffect(()=>{const f=()=>{setRoute(location.hash.slice(1)||'visao-geral');setMenu(false)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
- useEffect(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.base===base&&d.json!==saved)setDraft(d)}catch(e){}},[]);
- useEffect(()=>{window.claude?.hot?.snapshot?.(()=>({S}));const t=setTimeout(()=>{try{if(dirty)localStorage.setItem(KEY,JSON.stringify({json,base,at:Date.now()}));else localStorage.removeItem(KEY)}catch(e){}},600);return()=>clearTimeout(t)},[json]);
+ useEffect(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.json!==saved)setDraft(d)}catch(e){}},[]);
+ useEffect(()=>{window.claude?.hot?.snapshot?.(()=>({S}));const t=setTimeout(()=>{try{if(dirty)localStorage.setItem(KEY,JSON.stringify({json,base:remote,at:Date.now()}));else if(!draft)localStorage.removeItem(KEY)}catch(e){}},600);return()=>clearTimeout(t)},[json,draft]);
  useEffect(()=>{let ok=true;(window.claude?.use?window.claude.use('artifact'):Promise.resolve(null)).then(a=>ok&&setArt(a||null),()=>ok&&setArt(null));return()=>{ok=false}},[]);
  useEffect(()=>{if(!menu)return;const k=e=>e.key==='Escape'&&setMenu(false);addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[menu]);
- useEffect(()=>{const b=e=>{if(dirty){e.preventDefault();e.returnValue=''}};addEventListener('beforeunload',b);return()=>removeEventListener('beforeunload',b)},[dirty]);
- useEffect(()=>{if(!dirty)return;const k=iso(today()),v=Math.round(P.profit);if((S.hist||{})[k]!==v)setS(s=>({...s,hist:{...(s.hist||{}),[k]:v}}))},[P.profit,dirty]);
+ useEffect(()=>{const b=e=>{if(dirty){try{localStorage.setItem(KEY,JSON.stringify({json,base:remote,at:Date.now()}))}catch(err){}e.preventDefault();e.returnValue=''}};addEventListener('beforeunload',b);return()=>removeEventListener('beforeunload',b)},[dirty,json,remote]);
+
  const go=r=>{location.hash=r;window.scrollTo(0,0)};
  const rt=RENAMED[route]||route;
- const save=async()=>{if(!IN_CLAUDE){try{localStorage.setItem(STORE,json);localStorage.removeItem(KEY);setSaved(json);toast('Salvo neste navegador. Para levar a outro dispositivo, use Exportar.')}catch(e){toast('O navegador recusou o salvamento. Use Exportar.')}return}
-  if(!art){toast('Salvamento indisponível nesta visualização. Use Exportar para guardar um JSON.');return}setBusy(true);
-  try{const head=[...document.head.querySelectorAll('[data-own]')].map(n=>n.outerHTML).join('\n');const libs=[...document.querySelectorAll('body>[data-own]:not(#root):not(#data)')].map(n=>n.outerHTML).join('\n');
-   const doc='<!DOCTYPE html>\n<html lang="pt-BR">\n<head data-own>\n'+head+'\n</head>\n<body>\n<div id="root" data-own></div>\n<script type="application/json" id="data" data-own>'+json.replace(/</g,'\\u003c')+'<\/script>\n'+libs+'\n</body>\n</html>';
-   await art.publish(doc);try{localStorage.removeItem(KEY)}catch(e){}setSaved(json);toast('Salvo. A página vai recarregar com os dados novos.')}
-  catch(e){const c=e?.code||e?.name||'';toast(/not_writer|not_granted/.test(c)?'Você só tem acesso de leitura. Use Exportar para guardar uma cópia.':/conflict/.test(c)?'Outra pessoa salvou antes. A página vai recarregar com a versão dela.':'Não foi possível salvar agora. Exporte o JSON por segurança.')}finally{setBusy(false)}};
+ const save=async()=>{setBusy(true);try{const panel=await window.collab.save(remote,S);setRemote(panel);setS(panel.state);setSaved(JSON.stringify(panel.state));localStorage.removeItem(KEY);toast('Alterações salvas.')}catch(e){toast('Não foi possível salvar: '+e.message+'. Seu rascunho foi preservado.')}finally{setBusy(false)}};
+ useEffect(()=>{if(dirty||busy)return;let cancelled=false;const timer=setInterval(async()=>{if(document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;try{const panel=await window.collab.read();if(!cancelled&&panel&&panel.revision!==remote.revision){setRemote(panel);setS(panel.state);setSaved(JSON.stringify(panel.state))}}catch(e){}},15000);return()=>{cancelled=true;clearInterval(timer)}},[dirty,busy,remote]);
+ const importData=async d=>{
+  if(!identity.admin){toast('Somente administradores podem importar.');return}
+  if(dirty||draft||busy){toast('Resolva o rascunho ou o salvamento pendente antes de importar.');return}
+  const legacy=d.v===1||d.v===undefined;
+  if(!legacy&&d.v!==2){toast('Versão do arquivo não suportada.');return}
+  if(legacy&&(!Array.isArray(d.sales)||!Array.isArray(d.costs)||!Array.isArray(d.lots)||typeof d.meta?.name!=='string')){
+   toast('Arquivo antigo incompleto. Verifique os dados do evento, as vendas, os custos e os lotes.');return
+  }
+  const warning=legacy?'A migração atualiza os lotes e o orçamento de referência. Preserve o arquivo original. ':'';
+  if(!confirm(warning+'Substituir os dados compartilhados? A versão anterior ficará no histórico.'))return;
+  setBusy(true);
+  try{
+   const panel=await window.collab.replace(remote,legacy?merge(d):d);
+   setRemote(panel);setS(panel.state);setSaved(JSON.stringify(panel.state));toast('Dados importados.')
+  }catch(e){toast('Importação não concluída: '+e.message)}finally{setBusy(false)}
+ };
  const cur=MODS.find(m=>m[0]===rt)||MODS[0],Mod=cur[2];const curLabel=(S.menu.find(x=>x.id===cur[0])||{}).label;
  const statusTone={Planejamento:'az','Em validação':'warn','Em execução':'ok','Vendas abertas':'ok',Concluído:'ok',Pausado:'bad'}[S.meta.status]||'mut';
  return h`<div className=${'app'+(menu?' menu':'')}><div className="scrim" onClick=${()=>setMenu(false)}></div><aside className="side" id="menu" aria-label="Menu de módulos"><button className="close" aria-label="Fechar menu" onClick=${()=>setMenu(false)}>×</button><div className="brand"><b>Over Barber Academy</b><span>Command Center</span></div><div className="logo-slot">Espaço reservado: logos da Over Barber Academy e de Ronan Mendes</div>
@@ -1082,20 +1003,21 @@ function App({init,savedJson,base}){
  :h`<div className="nav-edit">${S.menu.map((x,i)=>h`<div key=${x.id} className=${'ne'+(x.hidden?' off':'')}><input aria-label="Nome no menu" value=${x.label} onChange=${e=>mut(n=>{n.menu[i].label=e.target.value})}/><button aria-label="Subir" disabled=${i===0} onClick=${()=>mut(n=>{const a=n.menu;[a[i-1],a[i]]=[a[i],a[i-1]]})}>↑</button><button aria-label="Descer" disabled=${i===S.menu.length-1} onClick=${()=>mut(n=>{const a=n.menu;[a[i+1],a[i]]=[a[i],a[i+1]]})}>↓</button><button aria-label=${x.hidden?'Mostrar':'Ocultar'} title=${x.hidden?'Mostrar no menu':'Ocultar do menu'} onClick=${()=>mut(n=>{n.menu[i].hidden=!n.menu[i].hidden})}>${x.hidden?'Mostrar':'Ocultar'}</button></div>`)}
   <div className="row"><button className="menu-edit" onClick=${()=>setEditMenu(false)}>Concluir</button><button className="menu-edit" onClick=${()=>mut(n=>{n.menu=MODS.map(([id,label])=>({id,label,hidden:false}))})}>Restaurar padrão</button></div></div>`}<small>Visagismo Classe A · modelo reutilizável para próximas edições.</small></aside>
  <div><header className="top"><button className="burger" aria-label="Abrir menu" aria-expanded=${menu} aria-controls="menu" onClick=${()=>setMenu(true)}>☰</button><h2>${S.meta.name}</h2><div className="meta"><span><b>${brd(S.meta.dateWs)}</b> workshop · <b>${brd(S.meta.datePr)}</b> prático ${S.meta.dateStatus!=='Confirmada'?h`<span className="tag t-bad">datas a validar</span>`:null}</span><span>Ronan Mendes: <b>${S.meta.ronanStatus.toLowerCase()}</b></span>${P.days!=null?h`<span><b>${P.days>0?P.days+' dias':P.days===0?'É hoje':'Realizado há '+(-P.days)+' dias'}</b>${P.days>0?' para o evento':''}</span>`:null}<span>${S.meta.local}</span><span className=${'tag t-'+statusTone}>${S.meta.status}</span></div>
- <div className="acts"><button onClick=${()=>setModal('prem')}>Premissas</button><button onClick=${()=>setModal('exp')}>Exportar</button><button className="pri" onClick=${save} disabled=${busy||!dirty} title=${IN_CLAUDE?(art===null?'Salvamento indisponível nesta visualização':'Salva os dados na própria página'):'Salva os dados neste navegador'}>${busy?'Salvando…':dirty?'Salvar':'Salvo'}</button></div></header>
- ${draft?h`<div className="banner">Há alterações locais não salvas de ${new Date(draft.at).toLocaleString('pt-BR')}.<button onClick=${()=>{setS(merge(JSON.parse(draft.json)));setDraft(null)}}>Restaurar</button><button className="ghost" onClick=${()=>{try{localStorage.removeItem(KEY)}catch(e){}setDraft(null)}}>Descartar</button></div>`:null}
+ <div className="acts"><button onClick=${async()=>{await window.collab.logout();location.reload()}}>Sair</button><button onClick=${()=>setModal('prem')}>Premissas</button><button onClick=${()=>setModal('exp')}>Exportar</button><button className="pri" onClick=${save} disabled=${busy||!dirty} title=${IN_CLAUDE?(art===null?'Salvamento indisponível nesta visualização':'Salva os dados na própria página'):'Salva os dados compartilhados'}>${busy?'Salvando…':dirty?'Salvar':'Salvo'}</button></div></header>
+ ${draft?h`<div className="banner">Há alterações locais não salvas de ${new Date(draft.at).toLocaleString('pt-BR')}.<button onClick=${()=>{setRemote(draft.base);setS(merge(JSON.parse(draft.json)));setDraft(null)}}>Restaurar</button><button className="ghost" onClick=${()=>{try{localStorage.removeItem(KEY)}catch(e){}setDraft(null)}}>Descartar</button></div>`:null}
  ${IN_CLAUDE&&art===null&&dirty?h`<div className="banner">Esta visualização não permite salvar na página. Para não perder as mudanças, use Exportar.</div>`:null}
  <main><${Mod} S=${S} P=${P} mut=${mut} go=${go}/></main></div>
  ${modal==='prem'?h`<${Premises} S=${S} P=${P} mut=${mut} close=${()=>setModal(null)}/>`:null}
- ${modal==='exp'?h`<${Exporter} S=${S} P=${P} close=${()=>setModal(null)} toast=${toast} onImport=${d=>setS(merge(d))}/>`:null}
+ ${modal==='exp'?h`<${Exporter} S=${S} P=${P} close=${()=>setModal(null)} toast=${toast} onImport=${importData}/>`:null}
  ${msg?h`<div className="toast" role="status">${msg}</div>`:null}<datalist id="dl-resp">${[...new Set([...S.team.map(x=>x.name).filter(Boolean),...S.roles.filter(Boolean)])].map(o=>h`<option key=${o} value=${o}/>`)}</datalist></div>`;
 }
 
-let saved=null,init,base='';
-try{let raw=document.getElementById('data').textContent.trim();if(!IN_CLAUDE){try{const l=localStorage.getItem(STORE);if(l)raw=l}catch(e){}}const d=JSON.parse(raw||'{}');if(d&&d.meta){init=merge(d);base=raw}}catch(e){}
-if(!init){init=merge(seed());saved=JSON.stringify(init)}else saved=JSON.stringify(init);
-const start=hot=>{const s=hot&&hot.S?hot.S:init;ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} init=${s} savedJson=${saved} base=${base}/>`)};
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+async function start(){
+ try{const identity=await window.collab.me();KEY='obwrm27-draft:'+identity.user+':evento';let base=await window.collab.read();
+ if(!base){if(!identity.admin)throw new Error('O administrador ainda não inicializou o painel.');const initial=merge(seed());try{await window.collab.initialize(initial)}catch(e){}base=await window.collab.read();if(!base)throw new Error('Não foi possível inicializar o painel.');}
+ const init=base.state,saved=JSON.stringify(init);ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} init=${init} savedJson=${saved} base=${base} identity=${identity}/>`);
+ }catch(e){document.getElementById('root').textContent='Não foi possível abrir o painel: '+e.message;}}
+start();
 }
 </script>
 </body>

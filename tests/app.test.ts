@@ -1,0 +1,187 @@
+import { expect, test } from "bun:test";
+import { MongoClient } from "mongodb";
+import { createAuth } from "../src/auth";
+import { createApp } from "../src/app";
+import { PanelStore } from "../src/store";
+import { createSetup } from "../src/setup";
+const uri = process.env.TEST_MONGO_URL;
+test.skipIf(!uri)(
+  "login, sessão, autorização e importação",
+  async () => {
+    const client = new MongoClient(uri!);
+    await client.connect();
+    const db = `teste_${crypto.randomUUID().replaceAll("-", "")}`,
+      origin = "http://localhost:3000";
+    try {
+      const auth = createAuth(
+        client,
+        db,
+        origin,
+        "segredo-de-teste-nao-usar-em-producao-123456",
+      );
+      await auth.api.signUpEmail({
+        body: {
+          email: "admin@example.com",
+          password: "senha-de-teste-forte",
+          name: "Admin",
+        },
+      });
+      await auth.api.signUpEmail({
+        body: {
+          email: "editor@example.com",
+          password: "senha-de-teste-forte",
+          name: "Editor",
+        },
+      });
+      const logs: string[] = [];
+      const app = createApp(
+        auth,
+        new PanelStore(client, db),
+        ["admin@example.com"],
+        origin,
+        { log: (message) => logs.push(message) },
+      );
+      const call = (
+        path: string,
+        method = "GET",
+        body?: unknown,
+        cookie?: string,
+      ) =>
+        app.handle(
+          new Request(origin + path, {
+            method,
+            headers: {
+              origin,
+              ...(body ? { "content-type": "application/json" } : {}),
+              ...(cookie ? { cookie } : {}),
+            },
+            body: body ? JSON.stringify(body) : undefined,
+          }),
+        );
+      expect((await call("/api/panel")).status).toBe(401);
+      expect(
+        (
+          await call("/api/auth/sign-up/email", "POST", {
+            email: "x@example.com",
+            password: "password123456",
+            name: "x",
+          })
+        ).status,
+      ).toBe(403);
+      const login = await call("/api/auth/sign-in/email", "POST", {
+        email: "admin@example.com",
+        password: "senha-de-teste-forte",
+      });
+      expect(login.status).toBe(200);
+      const cookie = login.headers
+        .getSetCookie()
+        .map((x) => x.split(";")[0])
+        .join("; ");
+      expect(cookie).toContain("session_token");
+      const initial = {
+        meta: { name: "Fictício" },
+        lots: [],
+        costs: [],
+        crm: [],
+      };
+      expect((await call("/api/panel", "POST", initial, cookie)).status).toBe(
+        400,
+      );
+      const editor = await call("/api/auth/sign-in/email", "POST", {
+        email: "editor@example.com",
+        password: "senha-de-teste-forte",
+      });
+      const editorCookie = editor.headers
+        .getSetCookie()
+        .map((x) => x.split(";")[0])
+        .join("; ");
+      expect(
+        (
+          await call(
+            "/api/panel",
+            "PUT",
+            { state: initial, revision: 0 },
+            editorCookie,
+          )
+        ).status,
+      ).toBe(403);
+      expect(
+        (await call("/api/panel", "PUT", { state: {}, revision: 0 }, cookie))
+          .status,
+      ).toBe(400);
+      expect(
+        (await call("/api/auth/sign-out", "POST", {}, cookie)).status,
+      ).toBe(200);
+      expect((await call("/api/panel", "GET", undefined, cookie)).status).toBe(
+        401,
+      );
+      await call("/api/me?private=do-not-print");
+      await Bun.sleep(0);
+      expect(
+        logs.some((line) =>
+          /^\[HTTP\] POST \/api\/auth\/sign-in\/email 200 \d+ ms$/.test(line),
+        ),
+      ).toBe(true);
+      expect(logs.join("\n")).not.toMatch(
+        /@example|do-not-print|session_token|senha-de-teste|NaN/,
+      );
+    } finally {
+      await client.db(db).dropDatabase();
+      await client.close();
+    }
+  },
+  30000,
+);
+
+test.skipIf(!uri)(
+  "primeiro acesso externo exige HTTPS, código e o e-mail do administrador",
+  async () => {
+    const client = await MongoClient.connect(uri!);
+    const db = client.db("teste_" + crypto.randomUUID().replaceAll("-", ""));
+    try {
+      const origin = "https://painel.example.org";
+      const admin = "admin@example.com";
+      const token = crypto.randomUUID();
+      const auth = createAuth(
+        client,
+        db.databaseName,
+        origin,
+        crypto.randomUUID(),
+      );
+      expect(createSetup(db, auth, origin, admin)).toBeUndefined();
+      expect(
+        createSetup(db, auth, "http://painel.example.org", admin, token),
+      ).toBeUndefined();
+      const setup = createSetup(db, auth, origin, admin, token);
+      const app = createApp(
+        auth,
+        new PanelStore(client, db.databaseName),
+        [admin],
+        origin,
+        { setup, log: () => {} },
+      );
+      const send = (email: string, code?: string) =>
+        app.handle(
+          new Request(origin + "/api/setup", {
+            method: "POST",
+            headers: { origin, "content-type": "application/json" },
+            body: JSON.stringify({
+              name: "Teste",
+              email,
+              password: "senha-de-teste-forte",
+              code,
+            }),
+          }),
+        );
+      expect((await send(admin)).status).toBe(403);
+      expect((await send("outro@example.org", token)).status).toBe(403);
+      expect((await send(admin, token)).status).toBe(200);
+      expect((await send(admin, token)).status).toBe(409);
+      expect(await db.collection("user").countDocuments()).toBe(1);
+    } finally {
+      await db.dropDatabase();
+      await client.close();
+    }
+  },
+  30000,
+);
