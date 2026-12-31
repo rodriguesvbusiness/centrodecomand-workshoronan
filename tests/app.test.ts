@@ -153,6 +153,22 @@ test.skipIf(!uri)(
         .getSetCookie()
         .map((x) => x.split(";")[0])
         .join("; ");
+      expect((await call("/api/panel", "GET", undefined, cookie)).status).toBe(
+        200,
+      );
+      expect(
+        (await call("/api/panel", "GET", undefined, editorCookie)).status,
+      ).toBe(403);
+      expect(
+        (
+          await call(
+            "/api/panel",
+            "PATCH",
+            { revision: 1, changes: [] },
+            editorCookie,
+          )
+        ).status,
+      ).toBe(400);
       expect(
         (
           await call(

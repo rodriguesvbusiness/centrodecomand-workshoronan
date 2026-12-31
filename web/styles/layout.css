@@ -183,3 +183,37 @@ main {
 .g4 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
+
+.first-import {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.first-import main {
+  width: min(100%, 540px);
+  padding: clamp(24px, 5vw, 44px);
+  gap: 32px;
+  box-shadow: 0 12px 45px #19152b0b;
+}
+.first-import .row:first-child {
+  justify-content: space-between;
+}
+.first-import .brand {
+  padding: 0;
+}
+.first-import h1 {
+  font-size: clamp(30px, 5vw, 40px);
+  line-height: 1.15;
+}
+.first-import h1 em {
+  color: var(--az);
+}
+.first-import p {
+  margin: 12px 0 0;
+}
+.import-error {
+  color: var(--bad);
+  overflow-wrap: anywhere;
+  flex-basis: 100%;
+}

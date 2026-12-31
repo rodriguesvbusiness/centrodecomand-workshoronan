@@ -3,7 +3,7 @@ import type { Panel, PanelApi, Identity, PanelState } from "../../src/client";
 import { diff, type State } from "../../src/changes";
 import { mergeView, overlay } from "../data/viewEdits";
 import { projectViewState, type PanelRoute } from "../../src/panel-views";
-import { confirmImport } from "../data/importPanel";
+
 import { useDraft } from "./useDraft";
 import { useLivePanel } from "./useLivePanel";
 
@@ -141,16 +141,10 @@ export function usePanel(
       setBusy(false);
     }
   }
-  function importData(data: State) {
-    if (!identity.admin) return toast("Somente administradores podem importar.");
-    if (dirty || draft || busy)
+  async function importData(data: State) {
+    if (current.current.dirty || current.current.draft || current.current.busy)
       return toast("Resolva o rascunho ou o salvamento pendente antes de importar.");
-    try {
-      const imported = confirmImport(data);
-      if (imported) void persist(imported);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Arquivo inválido.");
-    }
+    await persist(data);
   }
   async function exportSnapshot() {
     const panel = await api.read();

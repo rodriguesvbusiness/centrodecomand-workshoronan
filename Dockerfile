@@ -16,4 +16,4 @@ COPY src ./src
 COPY index.ts login.html theme.css ./
 USER bun
 EXPOSE 3000
-CMD ["bun", "run", "start"]
+CMD ["bun", "index.ts"]

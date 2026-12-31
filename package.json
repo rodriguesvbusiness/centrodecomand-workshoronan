@@ -4,12 +4,12 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "bun run index.ts",
+    "dev": "NODE_ENV=development bun --watch --no-clear-screen dev.ts",
+    "start": "bun run build && bun index.ts",
     "build": "bun --bun vite build",
     "typecheck": "bun check",
     "test": "bun test",
-    "user:create": "bun run src/provision.ts",
-    "dev": "bun --bun vite build --watch"
+    "user:create": "bun run src/provision.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

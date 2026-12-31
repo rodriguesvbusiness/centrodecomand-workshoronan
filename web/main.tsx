@@ -8,7 +8,7 @@ import {
 } from "react-router";
 import { api, type Identity, type Panel } from "../src/client";
 import { isPanelRoute, type PanelRoute } from "../src/panel-views";
-import { openPanel } from "./data/openPanel";
+import { EmptyPanel } from "./EmptyPanel";
 import { modules } from "./routes";
 import { App } from "./App";
 import "../theme.css";
@@ -22,7 +22,8 @@ import "./styles/responsive.css";
 function Shell() {
   const matches = useMatches();
   const identity = matches[0]?.loaderData as Identity;
-  const data = matches[1]?.loaderData as { route: PanelRoute; panel: Panel };
+  const data = matches[1]?.loaderData as { route: PanelRoute; panel: Panel | null };
+  if (!data.panel) return <EmptyPanel api={api} identity={identity} />;
   return <App api={api} identity={identity} route={data.route} initial={data.panel} />;
 }
 function RouteError() {
@@ -47,10 +48,10 @@ const router = createHashRouter([
         path: id,
         loader: async () => {
           if (!isPanelRoute(id)) throw new Error("Tela inválida");
-          return { route: id, panel: await openPanel(api, id) };
+          return { route: id, panel: await api.readView(id) };
         },
         shouldRevalidate: ({ currentUrl, nextUrl }: { currentUrl: URL; nextUrl: URL }) =>
-          currentUrl.pathname !== nextUrl.pathname,
+          currentUrl.pathname !== nextUrl.pathname || currentUrl.search === nextUrl.search,
       })),
       ...Object.entries({ lancamento: "marketing", trafego: "marketing", gestao: "tarefas" }).map(
         ([from, to]) => ({ path: from, loader: () => redirect("/" + to) }),

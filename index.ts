@@ -52,6 +52,10 @@ const {
   PORT,
 } = config.data;
 const origin = new URL(BASE_URL).origin;
+if (!(await Bun.file("dist/index.html").exists())) {
+  console.error("[Frontend] Falta dist/index.html. Execute bun run build.");
+  process.exit(1);
+}
 let client: MongoClient | undefined;
 let stage = "MongoDB";
 try {
@@ -62,11 +66,6 @@ try {
   console.info(`[MongoDB] Conectado ao banco ${MONGO_DATABASE}`);
 
   stage = "Aplicação";
-  if (!(await Bun.file("dist/index.html").exists())) {
-    console.warn(
-      "[Frontend] Falta dist/index.html. Execute bun run build antes de abrir o painel.",
-    );
-  }
   const auth = createAuth(client, MONGO_DATABASE, BASE_URL, BETTER_AUTH_SECRET);
   const setup = createSetup(
     client.db(MONGO_DATABASE),

@@ -86,22 +86,24 @@ export function App({ api, identity, initial, route }: Props) {
             Sair
           </button>
           <button onClick={() => setModal("premises")}>Premissas</button>
-          <button
-            disabled={exportBusy}
-            onClick={async () => {
-              setExportBusy(true);
-              try {
-                setExportState(await exportSnapshot());
-                setModal("export");
-              } catch (error) {
-                toast(error instanceof Error ? error.message : "Falha ao exportar.");
-              } finally {
-                setExportBusy(false);
-              }
-            }}
-          >
-            {exportBusy ? "Carregando…" : "Exportar"}
-          </button>
+          {identity.admin && (
+            <button
+              disabled={exportBusy}
+              onClick={async () => {
+                setExportBusy(true);
+                try {
+                  setExportState(await exportSnapshot());
+                  setModal("export");
+                } catch (error) {
+                  toast(error instanceof Error ? error.message : "Falha ao exportar.");
+                } finally {
+                  setExportBusy(false);
+                }
+              }}
+            >
+              {exportBusy ? "Carregando…" : "Exportar/Importar"}
+            </button>
+          )}
           {panelUpdatePolicy[route] === "manual" && (
             <button
               disabled={refreshing || busy}
@@ -134,7 +136,7 @@ export function App({ api, identity, initial, route }: Props) {
         <PanelRoutes route={route} state={state} metrics={metrics} mutate={mutate} />
       </div>
       {modal === "premises" && <Premises S={state} mut={mutate} close={close} />}
-      {modal === "export" && exportState && exportMetrics && (
+      {identity.admin && modal === "export" && exportState && exportMetrics && (
         <Exporter
           S={exportState}
           P={exportMetrics}

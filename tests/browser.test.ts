@@ -6,7 +6,7 @@ import { createAuth } from "../src/auth";
 import { createApp } from "../src/app";
 import { PanelStore } from "../src/store";
 import { createSetup } from "../src/setup";
-import { verifyImports } from "./imports";
+import { verifyFirstImport, verifyImports } from "./imports";
 import { verifyViewRequests } from "./view-requests";
 
 const uri = process.env.TEST_MONGO_URL;
@@ -107,6 +107,7 @@ test.skipIf(!uri)(
       });
       await login(pb, "editor@example.com");
       await expectWhiteTheme(pb);
+      await verifyFirstImport(pa, pb);
       await verifyViewRequests(a, origin);
       expect(
         (
@@ -194,7 +195,7 @@ test.skipIf(!uri)(
       // Both sessions start from the same revision and edit separate expenses.
       const baseA = initial;
       const baseB = await pb.evaluate(async () =>
-        (await fetch("/api/panel")).json(),
+        (await fetch("/api/panel/views/financeiro")).json(),
       );
       expect(baseB.revision).toBe(baseA.revision);
       const pastDay = "2000-01-01";

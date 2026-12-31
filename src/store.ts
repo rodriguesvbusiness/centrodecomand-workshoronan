@@ -1,6 +1,6 @@
 import { compute } from "./calculations";
 import { mongoViewProjection, type PanelRoute } from "./panel-views";
-import { BSON, MongoClient, type Collection } from "mongodb";
+import { BSON, MongoClient, MongoServerError, type Collection } from "mongodb";
 import {
   applyChanges,
   diff,
@@ -65,12 +65,21 @@ export class PanelStore {
   }
   async initialize(state: State, author: string): Promise<void> {
     stateSchema.parse(state);
-    await this.panels.insertOne({
-      _id: "evento",
-      revision: 0,
-      state,
-      history: [{ state, author, at: new Date(), revision: 0 }],
-    });
+    try {
+      await this.panels.insertOne({
+        _id: "evento",
+        revision: 0,
+        state,
+        history: [{ state, author, at: new Date(), revision: 0 }],
+      });
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000)
+        throw new ConflictError(
+          ["painel"],
+          "O painel já foi importado. Clique em Atualizar para abrir os dados existentes.",
+        );
+      throw error;
+    }
   }
   async save(
     changes: Change[],
@@ -190,7 +199,10 @@ export class PanelStore {
   }
 }
 export class ConflictError extends Error {
-  constructor(public conflicts: string[]) {
-    super("Alteração conflitante");
+  constructor(
+    public conflicts: string[],
+    message = "Conflito de edição",
+  ) {
+    super(message);
   }
 }

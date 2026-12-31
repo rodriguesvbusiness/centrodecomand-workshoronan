@@ -50,11 +50,9 @@ const patch = z
   .object({
     changes: z.array(changeSchema).max(10000),
     revision,
-    route: z
-      .custom<PanelRoute>(
-        (value) => typeof value === "string" && isPanelRoute(value),
-      )
-      .optional(),
+    route: z.custom<PanelRoute>(
+      (value) => typeof value === "string" && isPanelRoute(value),
+    ),
   })
   .strict();
 const restore = z.object({ revision, target: revision }).strict();
@@ -70,7 +68,7 @@ export function createPanelRoutes({ store, events, identify }: Dependencies) {
     .onError(({ error, code, status }) => {
       if (error instanceof ConflictError)
         return status(409, {
-          error: "Conflito de edição",
+          error: error.message,
           conflicts: error.conflicts,
         });
       if (error instanceof z.ZodError) {
@@ -94,7 +92,9 @@ export function createPanelRoutes({ store, events, identify }: Dependencies) {
         return status(404, { error: "Tela inválida" });
       return Response.json(await store.readView(params.route));
     })
-    .get("/panel", async () => {
+    .get("/panel", async ({ identity, status }) => {
+      if (!identity.admin)
+        return status(403, { error: "Somente administradores" });
       const panel = await store.readCurrent();
       return Response.json(
         panel && { state: panel.state, revision: panel.revision },
@@ -127,7 +127,7 @@ export function createPanelRoutes({ store, events, identify }: Dependencies) {
         domains: [...new Set(changes.map((change) => change.module))],
       });
       return {
-        state: route ? projectViewState(route, panel.state) : panel.state,
+        state: projectViewState(route, panel.state),
         revision: panel.revision,
       };
     })

@@ -1,0 +1,87 @@
+# Produção no Dokploy. O GitHub Actions publica a imagem da aplicação no GHCR.
+# Configure o domínio HTTPS para app:3000. Não publique a porta do MongoDB.
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Defina MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-painel}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Defina MONGO_APP_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    configs:
+      - source: mongo_init
+        target: /docker-entrypoint-initdb.d/01-painel.js
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --host
+        - mongo
+        - --quiet
+        - --eval
+        - |
+          const app = db.getSiblingDB(process.env.MONGO_INITDB_DATABASE);
+          app.auth("painel", process.env.MONGO_APP_PASSWORD);
+          quit(app.runCommand({ ping: 1 }).ok === 1 ? 0 : 1);
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - internal
+
+  app:
+    image: ${PAINEL_IMAGE:-ghcr.io/rodriguesvbusiness/centrodecomand-workshoronan}:${PAINEL_IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      BASE_URL: ${BASE_URL:?Defina a origem HTTPS em BASE_URL}
+      MONGO_DATABASE: ${MONGO_DATABASE:-painel}
+      MONGO_URL: mongodb://painel:${MONGO_APP_PASSWORD:?Defina MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DATABASE:-painel}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Defina BETTER_AUTH_SECRET}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:?Defina ADMIN_EMAILS}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      # Rota pública do Elysia que dispensa sessão, consulta ao banco e log de acesso.
+      test:
+        - CMD
+        - bun
+        - -e
+        - "const r = await fetch('http://127.0.0.1:3000/theme.css'); process.exit(r.ok ? 0 : 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - internal
+      - dokploy-network
+
+# Permite colar o Compose diretamente no Dokploy sem montar arquivos do repositório.
+configs:
+  mongo_init:
+    content: |
+      db.createUser({
+        user: "painel",
+        pwd: process.env.MONGO_APP_PASSWORD,
+        roles: [{ role: "readWrite", db: db.getName() }],
+      });
+
+networks:
+  internal:
+    internal: true
+  dokploy-network:
+    external: true
+
+volumes:
+  mongo_data:
+    name: centrodecomand_workshoronan_prod_mongo_data

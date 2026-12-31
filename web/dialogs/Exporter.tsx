@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "react";
+import { ImportJson } from "../ui/ImportJson";
 import type { PanelState } from "../../src/client";
 import type { State } from "../../src/changes";
 import type { Metrics } from "../shared/page";
@@ -8,9 +8,9 @@ type Props = {
   P: Metrics;
   close: () => void;
   toast: (message: string) => void;
-  onImport: (state: State) => void;
+  onImport: (state: State) => Promise<void>;
 };
-import { Field } from "../ui/Fields";
+
 import { exportFiles } from "../data/exportFiles";
 
 export function Exporter({ S, P, close, toast, onImport }: Props) {
@@ -30,20 +30,6 @@ export function Exporter({ S, P, close, toast, onImport }: Props) {
     } catch (e) {
       toast("Não foi possível baixar.");
     }
-  };
-  const imp = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    file.text().then((t) => {
-      try {
-        const d: State = JSON.parse(t);
-        if (!d.meta || !d.lots || !d.costs) throw 0;
-        onImport(d);
-        close();
-      } catch (x) {
-        toast("Arquivo inválido: use um JSON exportado por este painel.");
-      }
-    });
   };
   return (
     <div className="modal" onClick={(e) => e.target === e.currentTarget && close()}>
@@ -81,12 +67,15 @@ export function Exporter({ S, P, close, toast, onImport }: Props) {
             </div>
           ))}
         </div>
-        <Field l="Importar JSON exportado deste painel">
-          <input type="file" accept="application/json,.json" onChange={imp} />
-        </Field>
+        <ImportJson
+          mode="replace"
+          onImport={async (data) => {
+            close();
+            await onImport(data);
+          }}
+        />
         <p className="small muted">
-          A importação substitui os dados abertos. Não há integração ativa com checkout, CRM externo
-          ou gerenciador de anúncios.
+          A importação substitui os dados compartilhados. A versão anterior fica no histórico.
         </p>
       </div>
     </div>
