@@ -7,8 +7,8 @@ import { createUsers } from "../src/users";
 
 const uri = process.env.TEST_MONGO_URL;
 
-const temporary = "senha-inicial-temporaria";
-const personal = "minha-senha-pessoal";
+const temporary = "Teste#08";
+const personal = "Outra#08";
 let db: Db | undefined;
 
 afterEach(async () => {
@@ -69,7 +69,7 @@ test.skipIf(!uri)("validação da senha temporária", async () => {
   const { first, change, call } = await firstAccess();
   expect((await change(temporary, personal, "")).status).toBe(401);
   expect((await change(temporary, temporary)).status).toBe(400);
-  expect((await change(temporary, "curta")).status).toBe(400);
+  expect((await change(temporary, "Teste#7")).status).toBe(400);
   expect((await call("/api/me", first)).status).toBe(403);
 });
 

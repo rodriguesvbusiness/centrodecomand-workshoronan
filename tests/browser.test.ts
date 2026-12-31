@@ -60,7 +60,7 @@ test.skipIf(!uri)(
       async function login(
         page: typeof pa,
         email: string,
-        password = "senha-de-teste-forte",
+        password = "Teste#08",
       ) {
         await page.goto(origin);
         await expectWhiteTheme(page);
@@ -76,13 +76,15 @@ test.skipIf(!uri)(
       await expectWhiteTheme(pa);
       expect(await pa.getByLabel("E-mail").inputValue()).toBe(admin);
       await pa.getByLabel("Seu nome").fill("Admin");
-      await pa
-        .getByLabel("Senha", { exact: true })
-        .fill("senha-de-teste-forte");
+      expect(await pa.locator("#minimum").textContent()).toBe(
+        "Use de 8 a 128 caracteres.",
+      );
+      expect(await pa.locator("#password").getAttribute("minlength")).toBe("8");
+      await pa.getByLabel("Senha", { exact: true }).fill("Teste#08");
       await pa.getByLabel("Confirme a senha").fill("senha-diferente");
       await pa.getByRole("button", { name: "Criar conta e entrar" }).click();
       await pa.getByText("As senhas não coincidem.").waitFor({ timeout: 3000 });
-      await pa.getByLabel("Confirme a senha").fill("senha-de-teste-forte");
+      await pa.getByLabel("Confirme a senha").fill("Teste#08");
       const signup = pa.waitForResponse((response) =>
         response.url().endsWith("/api/setup"),
       );
@@ -123,23 +125,22 @@ test.skipIf(!uri)(
       await login(pb, "editor@example.com");
       await pb.waitForURL("**/atualizar-senha");
       await pb.reload();
-      await pb.getByLabel("Senha temporária").fill("senha-de-teste-forte");
-      await pb
-        .getByLabel("Nova senha", { exact: true })
-        .fill("minha-nova-senha");
+      await pb.getByLabel("Senha temporária").fill("Teste#08");
+      expect(await pb.locator("#confirm").getAttribute("minlength")).toBe("8");
+      await pb.getByLabel("Nova senha", { exact: true }).fill("Outra#08");
       await pb.getByLabel("Confirme a nova senha").fill("diferente");
       const change = pb.getByRole("button", {
         name: "Atualizar senha e entrar",
       });
       await change.click();
       await pb.getByText("As senhas não coincidem.").waitFor({ timeout: 3000 });
-      await pb.getByLabel("Confirme a nova senha").fill("minha-nova-senha");
+      await pb.getByLabel("Confirme a nova senha").fill("Outra#08");
       await change.click();
       await pb.waitForURL("**/#/visao-geral", { timeout: 5000 });
       await pb.setViewportSize(desktop);
       await pb.getByRole("button", { name: "Sair" }).click();
       await pb.getByRole("button", { name: "Entrar" }).waitFor();
-      await login(pb, "editor@example.com", "minha-nova-senha");
+      await login(pb, "editor@example.com", "Outra#08");
       expect(new URL(pb.url()).pathname).toBe("/");
       await expectWhiteTheme(pb);
       await verifyFirstImport(pa, pb);

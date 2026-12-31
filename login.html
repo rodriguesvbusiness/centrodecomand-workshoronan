@@ -94,7 +94,7 @@
               </svg>
             </button>
           </div>
-          <small class="hint new-password" id="minimum">Use de 12 a 128 caracteres.</small>
+          <small class="hint new-password" id="minimum"></small>
         </div>
         <div class="new-password">
           <label for="confirm">Confirme a senha</label>
@@ -160,8 +160,6 @@
     if (setup || changePassword) {
       confirmation.disabled = false;
       password.autocomplete = "new-password";
-      password.minLength = 12;
-      password.maxLength = 128;
       password.setAttribute("aria-describedby", "minimum");
     }
     eye.onclick = () => {

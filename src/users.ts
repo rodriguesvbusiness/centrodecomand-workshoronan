@@ -2,12 +2,16 @@ import { MongoServerError, type Db } from "mongodb";
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 import type { createAuth } from "./auth";
+import { passwordLimits } from "./password-policy";
 import { createProfiles, emailInput, UserConflict } from "./profiles";
 
 export const accountInput = z.strictObject({
   name: z.string().trim().min(1).max(100),
   email: emailInput,
-  password: z.string().min(12).max(128),
+  password: z
+    .string()
+    .min(passwordLimits.minLength)
+    .max(passwordLimits.maxLength),
 });
 export type NewUser = z.infer<typeof accountInput>;
 type Account = Pick<NewUser, "name" | "email">;

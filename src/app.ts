@@ -4,6 +4,7 @@ import { createPanelRoutes, type PanelRepository } from "./panel-routes";
 import { type createAuth } from "./auth";
 import type { createSetup } from "./setup";
 import { createPanelEvents } from "./panel-events";
+import { passwordLengthText, passwordLimits } from "./password-policy";
 
 type Auth = ReturnType<typeof createAuth>;
 const authRoutes = new Set([
@@ -18,6 +19,22 @@ const html = (file: string) =>
       "cache-control": "no-store",
     },
   });
+
+function passwordForm() {
+  return new HTMLRewriter()
+    .on("#password, #confirm", {
+      element(el) {
+        el.setAttribute("minlength", String(passwordLimits.minLength));
+        el.setAttribute("maxlength", String(passwordLimits.maxLength));
+      },
+    })
+    .on("#minimum", {
+      element(el) {
+        el.setInnerContent(`Use ${passwordLengthText}.`);
+      },
+    });
+}
+
 export function createApp(
   auth: Auth,
   store: PanelRepository,
@@ -103,7 +120,7 @@ export function createApp(
       set.headers["cache-control"] = "no-store";
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session?.user.mustChangePassword) return redirect("/");
-      return new HTMLRewriter()
+      return passwordForm()
         .on("body", {
           element(el) {
             el.setAttribute("data-change-password", "true");
@@ -118,7 +135,7 @@ export function createApp(
         !(await setup.available(request, server?.requestIP(request)?.address))
       )
         return redirect("/");
-      return new HTMLRewriter()
+      return passwordForm()
         .on("body", {
           element(el) {
             el.setAttribute("data-setup", setup.local ? "local" : "remote");

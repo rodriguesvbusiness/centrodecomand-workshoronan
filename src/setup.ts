@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Db } from "mongodb";
 import { accountInput } from "./users";
+import { passwordLengthText } from "./password-policy";
 import { z } from "zod";
 import type { createAuth } from "./auth";
 
@@ -42,7 +43,7 @@ export function createSetup(
       const parsed = input.safeParse(data);
       if (!parsed.success)
         return Response.json(
-          { error: "Confira nome, e-mail e senha de 12 a 128 caracteres." },
+          { error: `Confira nome, e-mail e senha ${passwordLengthText}.` },
           { status: 400 },
         );
       const { name, email, password, code } = parsed.data;

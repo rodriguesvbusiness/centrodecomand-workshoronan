@@ -7,6 +7,7 @@ import {
 } from "better-auth/api";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import type { MongoClient } from "mongodb";
+import { passwordLimits } from "./password-policy";
 export function createAuth(
   client: MongoClient,
   database: string,
@@ -53,7 +54,11 @@ export function createAuth(
     },
     baseURL,
     secret,
-    emailAndPassword: { enabled: true, minPasswordLength: 12 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: passwordLimits.minLength,
+      maxPasswordLength: passwordLimits.maxLength,
+    },
     advanced: { useSecureCookies: baseURL.startsWith("https://") },
     rateLimit: { enabled: true, window: 60, max: 15, storage: "database" },
   });

@@ -3,6 +3,7 @@ import { useRevalidator } from "react-router";
 import { AccountList } from "./AccountList";
 import type { PanelApi } from "../../src/client";
 import type { UserList } from "../../src/users";
+import { passwordLengthText, passwordLimits } from "../../src/password-policy";
 import { Field } from "../ui/Fields";
 
 export type UsersApi = Pick<PanelApi, "listUsers" | "createUser" | "changeProfile">;
@@ -122,8 +123,7 @@ export function Users({ api }: Props) {
               type="password"
               name="password"
               required
-              minLength={12}
-              maxLength={128}
+              {...passwordLimits}
               autoComplete="new-password"
             />
           </Field>
@@ -132,15 +132,14 @@ export function Users({ api }: Props) {
               type="password"
               name="confirmation"
               required
-              minLength={12}
-              maxLength={128}
+              {...passwordLimits}
               autoComplete="new-password"
             />
           </Field>
         </div>
         <div className="row settings-heading">
           <span className="small muted">
-            Use de 12 a 128 caracteres. A troca será obrigatória no primeiro acesso.
+            Use {passwordLengthText}. A troca será obrigatória no primeiro acesso.
           </span>
           <button type="submit" className="pri" disabled={saving}>
             Cadastrar usuário

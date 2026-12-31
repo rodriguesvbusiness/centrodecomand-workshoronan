@@ -77,7 +77,7 @@ Nas telas colaborativas, `/api/panel/events` envia a revisão e os nomes dos gru
 
 1. Abra o link do terminal. Com o banco local sem usuários, a página inicial redireciona para [http://localhost:3100/setup](http://localhost:3100/setup). Use o endereço exato de `BASE_URL` se você o alterou.
 2. Confira o primeiro e-mail de `ADMIN_EMAILS`, que aparece preenchido no acesso local. Para alterá-lo antes de criar a conta, ajuste o `.env` e reinicie o servidor.
-3. Informe seu nome, escolha uma senha de 12 a 128 caracteres e confirme. Ao clicar em **Criar conta e entrar**, o painel inicia a sessão. O evento continua vazio até a primeira importação. A senha de login é pessoal. O `BETTER_AUTH_SECRET` fica apenas no servidor.
+3. Informe seu nome, escolha uma senha de 8 a 128 caracteres e confirme. Ao clicar em **Criar conta e entrar**, o painel inicia a sessão. O evento continua vazio até a primeira importação. A senha de login é pessoal. O `BETTER_AUTH_SECRET` fica apenas no servidor.
 4. Na tela **Seu painel está vazio**, clique em **Importar JSON**, selecione o arquivo exportado da aplicação anterior e confirme. Apenas um administrador pode fazer essa carga. Se cancelar ou se a validação falhar, o evento permanece vazio. Os demais usuários podem clicar em **Atualizar** após a importação.
 
 O arquivo v2 é gravado como revisão inicial, sem dados de exemplo. Arquivos v1 usam a conversão legada, que completa campos ausentes e atualiza lotes e orçamento de referência. Se duas importações iniciais coincidirem, apenas a primeira será gravada. Para substituir uma base existente, use **Configurações → Exportar/Importar** e depois **Importar JSON**. Essa operação mantém a versão anterior no histórico.
@@ -86,7 +86,7 @@ Quando já existe uma conta, `/setup` retorna à página inicial e a API de conf
 
 ### Cadastro de usuários
 
-Como administrador, abra **Configurações → Usuários**, informe nome, e-mail e senha temporária de 12 a 128 caracteres, confirme a senha e clique em **Cadastrar usuário**. A opção também fica disponível antes de importar o evento. Novas contas recebem o perfil **Editor**. O cadastro mantém a sessão atual.
+Como administrador, abra **Configurações → Usuários**, informe nome, e-mail e senha temporária de 8 a 128 caracteres, confirme a senha e clique em **Cadastrar usuário**. A opção também fica disponível antes de importar o evento. Novas contas recebem o perfil **Editor**. O cadastro mantém a sessão atual.
 
 No primeiro login, a pessoa precisa confirmar a senha temporária e definir uma senha pessoal diferente em **Atualize sua senha**. Até concluir a troca, ela só pode atualizar a senha ou sair. A troca encerra as sessões anteriores e abre o painel. Essa regra abrange novas contas criadas pela interface ou pelo terminal. Contas existentes e a senha pessoal definida em `/setup` permanecem válidas.
 

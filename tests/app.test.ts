@@ -167,7 +167,7 @@ test.skipIf(!uri)(
       const nextUser = {
         name: "Outra pessoa",
         email: "outra@example.com",
-        password: "senha-de-teste-forte",
+        password: "Teste#08",
       };
       expect(
         (await call("/api/users", "GET", undefined, editorCookie)).status,
@@ -178,7 +178,7 @@ test.skipIf(!uri)(
       const register = (fields: Record<string, unknown>) =>
         call("/api/users", "POST", { ...nextUser, ...fields }, cookie);
       expect((await register({ role: "admin" })).status).toBe(400);
-      expect((await register({ password: "curta" })).status).toBe(400);
+      expect((await register({ password: "Teste#7" })).status).toBe(400);
       expect((await register({ email: "EDITOR@example.com" })).status).toBe(
         409,
       );
@@ -325,7 +325,7 @@ test.skipIf(!uri)(
         origin,
         { setup, log: () => {} },
       );
-      const send = (email: string, code?: string) =>
+      const send = (email: string, code?: string, password = "Teste#08") =>
         app.handle(
           new Request(origin + "/api/setup", {
             method: "POST",
@@ -333,13 +333,14 @@ test.skipIf(!uri)(
             body: JSON.stringify({
               name: "Teste",
               email,
-              password: "senha-de-teste-forte",
+              password,
               code,
             }),
           }),
         );
       expect((await send(admin)).status).toBe(403);
       expect((await send("outro@example.org", token)).status).toBe(403);
+      expect((await send(admin, token, "Teste#7")).status).toBe(400);
       expect((await send(admin, token)).status).toBe(200);
       expect((await send(admin, token)).status).toBe(409);
       expect(await db.collection("user").countDocuments()).toBe(1);

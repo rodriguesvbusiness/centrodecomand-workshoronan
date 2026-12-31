@@ -22,15 +22,18 @@ export async function verifyUserRegistration(page: Page) {
   expect(reads).not.toContain("/api/panel");
   await dialog.getByLabel("Nome", { exact: true }).fill("Editor");
   await dialog.getByLabel("E-mail").fill("editor@example.com");
-  await dialog
-    .getByLabel("Senha temporária", { exact: true })
-    .fill("senha-de-teste-forte");
+  expect(
+    await dialog
+      .getByLabel("Senha temporária", { exact: true })
+      .getAttribute("minlength"),
+  ).toBe("8");
+  await dialog.getByLabel("Senha temporária", { exact: true }).fill("Teste#08");
   const confirm = dialog.getByLabel("Confirme a senha temporária");
   const create = dialog.getByRole("button", { name: "Cadastrar usuário" });
   await confirm.fill("senha-incorreta");
   await create.click();
   await dialog.getByText("As senhas não coincidem.").waitFor();
-  await confirm.fill("senha-de-teste-forte");
+  await confirm.fill("Teste#08");
   await create.click();
   await dialog.getByText("editor@example.com").waitFor();
   const editorRole = dialog.getByLabel("Perfil de editor@example.com");
@@ -65,8 +68,8 @@ export async function verifyUserRegistration(page: Page) {
     await dialog.getByLabel("E-mail").fill(email);
     await dialog
       .getByLabel("Senha temporária", { exact: true })
-      .fill("senha-de-teste-forte");
-    await confirm.fill("senha-de-teste-forte");
+      .fill("Teste#08");
+    await confirm.fill("Teste#08");
     await create.click();
     await dialog.getByText(email).waitFor();
   }
