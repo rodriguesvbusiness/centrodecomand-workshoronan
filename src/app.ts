@@ -6,7 +6,11 @@ import type { createSetup } from "./setup";
 import { createPanelEvents } from "./panel-events";
 
 type Auth = ReturnType<typeof createAuth>;
-const authRoutes = new Set(["/api/auth/sign-in/email", "/api/auth/sign-out"]);
+const authRoutes = new Set([
+  "/api/auth/sign-in/email",
+  "/api/auth/sign-out",
+  "/api/auth/change-password",
+]);
 const html = (file: string) =>
   new Response(Bun.file(file), {
     headers: {
@@ -79,6 +83,8 @@ export function createApp(
             headers: request.headers,
           });
           if (!session) return null;
+          if (session.user.mustChangePassword)
+            return { passwordRequired: true as const };
           const user = session.user.email;
           return { user, admin: await users.isAdmin(user) };
         },
@@ -87,10 +93,23 @@ export function createApp(
     .get("/", async ({ request, server, redirect, set }) => {
       const session = await auth.api.getSession({ headers: request.headers });
       set.headers["cache-control"] = "no-store";
+      if (session?.user.mustChangePassword) return redirect("/atualizar-senha");
       if (session) return html("dist/index.html");
       if (await setup?.available(request, server?.requestIP(request)?.address))
         return redirect("/setup");
       return html("login.html");
+    })
+    .get("/atualizar-senha", async ({ request, redirect, set }) => {
+      set.headers["cache-control"] = "no-store";
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session?.user.mustChangePassword) return redirect("/");
+      return new HTMLRewriter()
+        .on("body", {
+          element(el) {
+            el.setAttribute("data-change-password", "true");
+          },
+        })
+        .transform(html("login.html"));
     })
     .get("/setup", async ({ request, server, redirect, set }) => {
       set.headers["cache-control"] = "no-store";
@@ -134,6 +153,8 @@ export function createApp(
     .get("/assets/:file", async ({ request, params }) => {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return new Response(null, { status: 401 });
+      if (session.user.mustChangePassword)
+        return new Response(null, { status: 403 });
       if (!/^[\w-][\w.-]*\.(js|css)$/.test(params.file))
         return new Response(null, { status: 404 });
       const asset = Bun.file("dist/assets/" + params.file);

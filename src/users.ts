@@ -45,7 +45,9 @@ export async function createUsers(
       );
     try {
       // API administrativa no servidor. A sessão do administrador permanece a mesma.
-      await auth.api.createUser({ body: account });
+      await auth.api.createUser({
+        body: { ...account, data: { mustChangePassword: true } },
+      });
       if (pending) await profiles.initialize();
     } catch (error) {
       if (

@@ -22,7 +22,9 @@ type Dependencies = {
   events: ReturnType<typeof createPanelEvents>;
   identify: (
     request: Request,
-  ) => Promise<{ user: string; admin: boolean } | null>;
+  ) => Promise<
+    { user: string; admin: boolean } | { passwordRequired: true } | null
+  >;
 };
 
 // O cliente migra arquivos antigos antes do envio. O armazenamento valida o estado completo.
@@ -71,6 +73,10 @@ export function createPanelRoutes({
       const identity = await identify(request);
       if (!identity) return status(401, { error: "Sessão necessária" });
       set.headers["cache-control"] = "no-store";
+      if ("passwordRequired" in identity)
+        return status(403, {
+          error: "Atualize sua senha para acessar o painel.",
+        });
       return { identity };
     })
     .onError(({ error, code, status }) => {

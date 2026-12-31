@@ -86,7 +86,9 @@ Quando já existe uma conta, `/setup` retorna à página inicial e a API de conf
 
 ### Cadastro de usuários
 
-Como administrador, abra **Configurações → Usuários**, informe nome, e-mail e senha de 12 a 128 caracteres, confirme a senha e clique em **Cadastrar usuário**. A opção também fica disponível antes de importar o evento. Novas contas recebem o perfil **Editor**. O cadastro mantém a sessão atual. A outra pessoa entra com o e-mail e a senha cadastrados.
+Como administrador, abra **Configurações → Usuários**, informe nome, e-mail e senha temporária de 12 a 128 caracteres, confirme a senha e clique em **Cadastrar usuário**. A opção também fica disponível antes de importar o evento. Novas contas recebem o perfil **Editor**. O cadastro mantém a sessão atual.
+
+No primeiro login, a pessoa precisa confirmar a senha temporária e definir uma senha pessoal diferente em **Atualize sua senha**. Até concluir a troca, ela só pode atualizar a senha ou sair. A troca encerra as sessões anteriores e abre o painel. Essa regra abrange novas contas criadas pela interface ou pelo terminal. Contas existentes e a senha pessoal definida em `/setup` permanecem válidas.
 
 Na lista de usuários, escolha **Administrador** ou **Editor** ao lado da conta e confirme. Para mudar o perfil do único administrador, promova outra conta primeiro. As permissões valem na próxima requisição. Se outra pessoa mudou seu perfil, recarregue a página para atualizar o menu.
 

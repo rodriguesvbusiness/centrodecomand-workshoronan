@@ -23,9 +23,9 @@ export async function verifyUserRegistration(page: Page) {
   await dialog.getByLabel("Nome", { exact: true }).fill("Editor");
   await dialog.getByLabel("E-mail").fill("editor@example.com");
   await dialog
-    .getByLabel("Senha", { exact: true })
+    .getByLabel("Senha temporária", { exact: true })
     .fill("senha-de-teste-forte");
-  const confirm = dialog.getByLabel("Confirme a senha");
+  const confirm = dialog.getByLabel("Confirme a senha temporária");
   const create = dialog.getByRole("button", { name: "Cadastrar usuário" });
   await confirm.fill("senha-incorreta");
   await create.click();
@@ -64,7 +64,7 @@ export async function verifyUserRegistration(page: Page) {
     await dialog.getByLabel("Nome", { exact: true }).fill(name);
     await dialog.getByLabel("E-mail").fill(email);
     await dialog
-      .getByLabel("Senha", { exact: true })
+      .getByLabel("Senha temporária", { exact: true })
       .fill("senha-de-teste-forte");
     await confirm.fill("senha-de-teste-forte");
     await create.click();

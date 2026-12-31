@@ -1,5 +1,10 @@
 import { admin } from "better-auth/plugins/admin";
 import { betterAuth } from "better-auth";
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import type { MongoClient } from "mongodb";
 export function createAuth(
@@ -11,6 +16,41 @@ export function createAuth(
   return betterAuth({
     database: mongodbAdapter(client.db(database), { transaction: false }),
     plugins: [admin()],
+    user: {
+      additionalFields: {
+        mustChangePassword: { type: "boolean", required: false, input: false },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/change-password") return;
+        const session = await getSessionFromCtx(ctx);
+        if (!session) throw new APIError("UNAUTHORIZED");
+        if (!session.user.mustChangePassword) throw new APIError("FORBIDDEN");
+        const { currentPassword, newPassword } = ctx.body ?? {};
+        if (
+          typeof currentPassword === "string" &&
+          typeof newPassword === "string" &&
+          currentPassword.normalize("NFKC") === newPassword.normalize("NFKC")
+        )
+          throw new APIError("BAD_REQUEST", {
+            code: "PASSWORD_REUSED",
+            message: "Escolha uma senha diferente da temporária.",
+          });
+        return {
+          context: { body: { ...ctx.body, revokeOtherSessions: true } },
+        };
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/change-password" || !ctx.context.newSession) return;
+        await ctx.context.internalAdapter.updateUser(
+          ctx.context.newSession.user.id,
+          {
+            mustChangePassword: false,
+          },
+        );
+      }),
+    },
     baseURL,
     secret,
     emailAndPassword: { enabled: true, minPasswordLength: 12 },

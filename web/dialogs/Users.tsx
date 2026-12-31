@@ -117,7 +117,7 @@ export function Users({ api }: Props) {
           <Field l="E-mail">
             <input name="email" type="email" required autoComplete="off" />
           </Field>
-          <Field l="Senha">
+          <Field l="Senha temporária">
             <input
               type="password"
               name="password"
@@ -127,7 +127,7 @@ export function Users({ api }: Props) {
               autoComplete="new-password"
             />
           </Field>
-          <Field l="Confirme a senha">
+          <Field l="Confirme a senha temporária">
             <input
               type="password"
               name="confirmation"
@@ -139,7 +139,9 @@ export function Users({ api }: Props) {
           </Field>
         </div>
         <div className="row settings-heading">
-          <span className="small muted">Use de 12 a 128 caracteres na senha.</span>
+          <span className="small muted">
+            Use de 12 a 128 caracteres. A troca será obrigatória no primeiro acesso.
+          </span>
           <button type="submit" className="pri" disabled={saving}>
             Cadastrar usuário
           </button>

@@ -57,13 +57,15 @@ test.skipIf(!uri)(
           expect(background).toBe("rgb(255, 255, 255)");
         }
       }
-      async function login(page: typeof pa, email: string) {
+      async function login(
+        page: typeof pa,
+        email: string,
+        password = "senha-de-teste-forte",
+      ) {
         await page.goto(origin);
         await expectWhiteTheme(page);
         await page.getByLabel("E-mail").fill(email);
-        await page
-          .getByLabel("Senha", { exact: true })
-          .fill("senha-de-teste-forte");
+        await page.getByLabel("Senha", { exact: true }).fill(password);
         await page.getByRole("button", { name: "Entrar" }).click();
         await page
           .getByRole("button", { name: "Sair" })
@@ -105,6 +107,40 @@ test.skipIf(!uri)(
         await client.db(database).collection("user").countDocuments(),
       ).toBe(4);
       await login(pb, "editor@example.com");
+      await pb.waitForURL("**/atualizar-senha");
+      await expectWhiteTheme(pb);
+      const desktop = pb.viewportSize()!;
+      await pb.setViewportSize({ width: 375, height: 700 });
+      expect(
+        await pb.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await pb.getByRole("button", { name: "Sair" }).click();
+      await pb
+        .getByRole("button", { name: "Entrar" })
+        .waitFor({ timeout: 5000 });
+      await login(pb, "editor@example.com");
+      await pb.waitForURL("**/atualizar-senha");
+      await pb.reload();
+      await pb.getByLabel("Senha temporária").fill("senha-de-teste-forte");
+      await pb
+        .getByLabel("Nova senha", { exact: true })
+        .fill("minha-nova-senha");
+      await pb.getByLabel("Confirme a nova senha").fill("diferente");
+      const change = pb.getByRole("button", {
+        name: "Atualizar senha e entrar",
+      });
+      await change.click();
+      await pb.getByText("As senhas não coincidem.").waitFor({ timeout: 3000 });
+      await pb.getByLabel("Confirme a nova senha").fill("minha-nova-senha");
+      await change.click();
+      await pb.waitForURL("**/#/visao-geral", { timeout: 5000 });
+      await pb.setViewportSize(desktop);
+      await pb.getByRole("button", { name: "Sair" }).click();
+      await pb.getByRole("button", { name: "Entrar" }).waitFor();
+      await login(pb, "editor@example.com", "minha-nova-senha");
+      expect(new URL(pb.url()).pathname).toBe("/");
       await expectWhiteTheme(pb);
       await verifyFirstImport(pa, pb);
       await verifyViewRequests(a, origin);
