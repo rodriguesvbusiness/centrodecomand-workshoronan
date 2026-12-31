@@ -46,7 +46,7 @@ services:
       MONGO_DATABASE: ${MONGO_DATABASE:-painel}
       MONGO_URL: mongodb://painel:${MONGO_APP_PASSWORD:?Defina MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DATABASE:-painel}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Defina BETTER_AUTH_SECRET}
-      ADMIN_EMAILS: ${ADMIN_EMAILS:?Defina ADMIN_EMAILS}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
     depends_on:
       mongo:

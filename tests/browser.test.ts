@@ -34,7 +34,7 @@ test.skipIf(!uri)(
       server = createApp(
         auth,
         new PanelStore(client, database),
-        createUsers(client.db(database), auth, [admin]),
+        await createUsers(client.db(database), auth, [admin]),
         origin,
         { setup, log: () => {} },
       ).listen({ hostname: "127.0.0.1", port });
@@ -102,11 +102,8 @@ test.skipIf(!uri)(
       ).toBe(1);
       await verifyUserRegistration(pa);
       expect(
-        await client
-          .db(database)
-          .collection("user")
-          .countDocuments({ panelSlot: { $exists: true } }),
-      ).toBe(2);
+        await client.db(database).collection("user").countDocuments(),
+      ).toBe(4);
       await login(pb, "editor@example.com");
       await expectWhiteTheme(pb);
       await verifyFirstImport(pa, pb);
@@ -341,6 +338,14 @@ test.skipIf(!uri)(
       await pa
         .getByRole("tab", { selected: true, name: "DRE gerencial" })
         .waitFor({ timeout: 4000 });
+      const settings = pa.getByRole("button", { name: "Configurações" });
+      await settings.click();
+      pa.on("dialog", (prompt) => prompt.accept());
+      await pa.getByLabel("Perfil de editor@example.com").selectOption("admin");
+      await pa.getByText("Perfil atualizado.").waitFor();
+      await pa.getByLabel("Perfil de admin@example.com").selectOption("editor");
+      await settings.waitFor({ state: "detached", timeout: 5000 });
+      expect((await pa.request.get("/api/users")).status()).toBe(403);
       await a.close();
       await b.close();
     } finally {

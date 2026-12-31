@@ -39,7 +39,10 @@ test.skipIf(!uri)(
       const app = createApp(
         auth,
         store,
-        createUsers(client.db(db), auth, ["admin@example.com"]),
+        await createUsers(client.db(db), auth, [
+          "admin@example.com",
+          "outra@example.com",
+        ]),
         origin,
         {
           log: (message) => logs.push(message),
@@ -183,20 +186,24 @@ test.skipIf(!uri)(
         register({}),
         register({ email: "other@example.com" }),
       ]);
-      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(results.map((r) => r.status)).toEqual([201, 201]);
       const created = results.find((r) => r.status === 201)!;
       expect(created.headers.has("set-cookie")).toBe(false);
-      const list = await created.json();
-      expect(list.limit).toBe(3);
-      expect(list.users).toHaveLength(3);
+      const list = await (
+        await call("/api/users", "GET", undefined, cookie)
+      ).json();
+      expect(list).not.toHaveProperty("limit");
+      expect(list.users).toHaveLength(4);
       for (const user of list.users)
         expect(Object.keys(user).sort()).toEqual(["admin", "email", "name"]);
       expect(list.users[0].admin).toBe(true);
-      expect(list.users[2].admin).toBe(false);
-      expect(await client.db(db).collection("user").countDocuments()).toBe(3);
-      expect((await register({ email: "excedente@example.com" })).status).toBe(
-        409,
-      );
+      expect(
+        list.users.filter((u: { admin: boolean }) => u.admin),
+      ).toHaveLength(1);
+      const duplicate = () => register({ email: "mesmo@example.com" });
+      const simultaneous = await Promise.all([duplicate(), duplicate()]);
+      expect(simultaneous.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(await client.db(db).collection("user").countDocuments()).toBe(5);
       expect((await call("/api/panel", "GET", undefined, cookie)).status).toBe(
         200,
       );
@@ -227,6 +234,46 @@ test.skipIf(!uri)(
         (await call("/api/panel", "PUT", { state: {}, revision: 0 }, cookie))
           .status,
       ).toBe(400);
+      const change = (session: string, email: string, admin: unknown) =>
+        call("/api/users", "PATCH", { email, admin }, session);
+      const first = "admin@example.com",
+        second = "editor@example.com";
+      expect((await change(editorCookie, second, true)).status).toBe(403);
+      expect((await change(cookie, second, "true")).status).toBe(400);
+      expect(
+        (await change(cookie, "nao-existe@example.com", true)).status,
+      ).toBe(409);
+      expect((await change(cookie, first, false)).status).toBe(409);
+      expect((await change(cookie, second, true)).status).toBe(200);
+      expect(
+        (await call("/api/panel", "GET", undefined, editorCookie)).status,
+      ).toBe(200);
+      expect((await change(cookie, second, false)).status).toBe(200);
+      expect(
+        (await call("/api/panel", "GET", undefined, editorCookie)).status,
+      ).toBe(403);
+      expect((await change(cookie, second, true)).status).toBe(200);
+      const demotions = await Promise.all([
+        change(cookie, first, false),
+        change(editorCookie, second, false),
+      ]);
+      expect(demotions.map((response) => response.status).sort()).toEqual([
+        200, 409,
+      ]);
+      const remaining = demotions[0]!.ok ? second : first;
+      const restarted = await createUsers(client.db(db), auth, [
+        first,
+        second,
+        nextUser.email,
+      ]);
+      expect(
+        (await restarted.list()).users
+          .filter((u) => u.admin)
+          .map((u) => u.email),
+      ).toEqual([remaining]);
+      expect(
+        await (await createUsers(client.db(db), auth, [])).isAdmin(remaining),
+      ).toBe(true);
       expect(
         (await call("/api/auth/sign-out", "POST", {}, cookie)).status,
       ).toBe(200);
@@ -274,7 +321,7 @@ test.skipIf(!uri)(
       const app = createApp(
         auth,
         new PanelStore(client, db.databaseName),
-        createUsers(db, auth, [admin]),
+        await createUsers(db, auth, [admin]),
         origin,
         { setup, log: () => {} },
       );
@@ -296,6 +343,8 @@ test.skipIf(!uri)(
       expect((await send(admin, token)).status).toBe(200);
       expect((await send(admin, token)).status).toBe(409);
       expect(await db.collection("user").countDocuments()).toBe(1);
+      const migrated = await createUsers(db, auth, []);
+      expect(await migrated.isAdmin(admin)).toBe(true);
     } finally {
       await db.dropDatabase();
       await client.close();

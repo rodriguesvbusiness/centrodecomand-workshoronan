@@ -1,5 +1,6 @@
 import { MongoClient } from "mongodb";
 import { createUsers } from "./users";
+import { adminEmailsSchema } from "./profiles";
 import { createAuth } from "./auth";
 const {
   MONGO_URL,
@@ -19,7 +20,12 @@ const client = new MongoClient(MONGO_URL);
 await client.connect();
 try {
   const auth = createAuth(client, MONGO_DATABASE, BASE_URL, BETTER_AUTH_SECRET);
-  await createUsers(client.db(MONGO_DATABASE), auth, []).create(input);
+  const users = await createUsers(
+    client.db(MONGO_DATABASE),
+    auth,
+    adminEmailsSchema.parse(process.env.ADMIN_EMAILS),
+  );
+  await users.create(input);
   console.log("Usuário criado.");
 } finally {
   await client.close();

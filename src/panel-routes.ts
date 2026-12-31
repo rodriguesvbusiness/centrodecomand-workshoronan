@@ -1,4 +1,5 @@
-import { UserConflict, type UserService } from "./users";
+import type { UserService } from "./users";
+import { UserConflict } from "./profiles";
 import { Elysia } from "elysia";
 import { z } from "zod";
 import { ConflictError, type PanelStore } from "./store";
@@ -103,6 +104,12 @@ export function createPanelRoutes({
         return status(403, { error: "Somente administradores" });
       await users.create(body);
       return status(201, await users.list());
+    })
+    .patch("/users", async ({ identity, body, status }) => {
+      if (!identity.admin)
+        return status(403, { error: "Somente administradores" });
+      const stillAdmin = await users.changeProfile(identity.user, body);
+      return stillAdmin ? users.list() : Response.json(null);
     })
     .get("/panel/events", ({ request }) =>
       events.stream(request.signal, () => store.readRevision()),

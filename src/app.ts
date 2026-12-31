@@ -80,7 +80,7 @@ export function createApp(
           });
           if (!session) return null;
           const user = session.user.email;
-          return { user, admin: users.isAdmin(user) };
+          return { user, admin: await users.isAdmin(user) };
         },
       }),
     )
@@ -119,7 +119,9 @@ export function createApp(
           error: "Configuração indisponível. Reabra o painel para entrar.",
         };
       }
-      return setup.register(body, request.headers);
+      const response = await setup.register(body, request.headers);
+      if (response.ok) await users.initialize();
+      return response;
     })
     .get(
       "/theme.css",

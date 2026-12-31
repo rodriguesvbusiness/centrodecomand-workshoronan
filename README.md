@@ -39,7 +39,7 @@ bun -e "console.log('BETTER_AUTH_SECRET=' + crypto.getRandomValues(new Uint8Arra
 
 Substitua a linha vazia `BETTER_AUTH_SECRET=` no `.env` pela linha gerada. Mantenha o mesmo segredo entre reinicializações e use um valor diferente para cada ambiente.
 
-Defina `BASE_URL` com a origem da aplicação e `ADMIN_EMAILS` com os e-mails dos administradores separados por vírgula. Para um MongoDB externo, configure `MONGO_URL` e `MONGO_DATABASE` diretamente e dispense o Compose local.
+Defina `BASE_URL` com a origem da aplicação e `ADMIN_EMAILS` com o e-mail do primeiro administrador. Para um MongoDB externo, configure `MONGO_URL` e `MONGO_DATABASE` diretamente e dispense o Compose local.
 
 ```sh
 bun install --frozen-lockfile
@@ -86,11 +86,15 @@ Quando já existe uma conta, `/setup` retorna à página inicial e a API de conf
 
 ### Cadastro de usuários
 
-Como administrador, abra **Configurações → Usuários**, informe nome, e-mail e senha de 12 a 128 caracteres, confirme a senha e clique em **Cadastrar usuário**. A opção também fica disponível antes de importar o evento. O painel aceita até três contas no total. O cadastro mantém a sessão atual. A outra pessoa entra com o e-mail e a senha cadastrados.
+Como administrador, abra **Configurações → Usuários**, informe nome, e-mail e senha de 12 a 128 caracteres, confirme a senha e clique em **Cadastrar usuário**. A opção também fica disponível antes de importar o evento. Novas contas recebem o perfil **Editor**. O cadastro mantém a sessão atual. A outra pessoa entra com o e-mail e a senha cadastrados.
 
-Os e-mails em `ADMIN_EMAILS` recebem acesso administrativo. As demais contas são de editores. Apenas administradores podem listar e cadastrar usuários ou abrir a aba **Exportar/Importar**. A lista de usuários é independente da equipe cadastrada nas tarefas e não faz parte do JSON do evento.
+Na lista de usuários, escolha **Administrador** ou **Editor** ao lado da conta e confirme. Para mudar o perfil do único administrador, promova outra conta primeiro. As permissões valem na próxima requisição. Se outra pessoa mudou seu perfil, recarregue a página para atualizar o menu.
 
-O comando `bun run user:create` continua disponível. Ele recebe um objeto JSON com `name`, `email` e `password` pela entrada padrão e aplica os mesmos limites de cadastro.
+Apenas administradores podem listar e cadastrar usuários, alterar perfis ou abrir **Exportar/Importar**. As contas e permissões ficam no MongoDB, separadas da equipe das tarefas e do JSON do evento. Inclua as coleções `user`, `account` e `panelAccess` no backup do banco.
+
+Na primeira atualização de uma instalação existente, mantenha em `ADMIN_EMAILS` os e-mails dos administradores atuais separados por vírgulas. O servidor migra apenas contas cadastradas e exige que pelo menos uma delas esteja na lista. Após a migração ou o primeiro cadastro, mudar a variável não altera os perfis.
+
+O comando `bun run user:create` continua disponível. Ele recebe um objeto JSON com `name`, `email` e `password` pela entrada padrão e usa as mesmas regras de cadastro. Para a primeira conta, use o primeiro e-mail de `ADMIN_EMAILS`.
 
 **Primeira instalação em domínio externo.** Configure uma origem HTTPS e defina `SETUP_TOKEN` temporariamente nos segredos do servidor. Gere um valor próprio de 32 a 256 caracteres com o mesmo comando aleatório usado para as senhas do MongoDB. Em `/setup`, informe o primeiro e-mail de `ADMIN_EMAILS` e esse código, além do nome e da senha. Remova `SETUP_TOKEN` após o cadastro. Se preferir manter a configuração externa desativada, provisione a primeira conta administrativa pelo terminal.
 

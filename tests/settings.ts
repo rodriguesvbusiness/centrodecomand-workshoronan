@@ -14,7 +14,9 @@ export async function verifyUserRegistration(page: Page) {
     "Exportar/Importar",
   ]);
   await dialog.getByRole("tab", { name: "Usuários", selected: true }).waitFor();
-  await dialog.getByText("1 de 3 contas").waitFor();
+  const adminRole = dialog.getByLabel("Perfil de admin@example.com");
+  await adminRole.waitFor();
+  expect(await adminRole.isDisabled()).toBe(true);
   page.off("request", onRequest);
   expect(reads).toContain("/api/users");
   expect(reads).not.toContain("/api/panel");
@@ -30,8 +32,23 @@ export async function verifyUserRegistration(page: Page) {
   await dialog.getByText("As senhas não coincidem.").waitFor();
   await confirm.fill("senha-de-teste-forte");
   await create.click();
-  await dialog.getByText("2 de 3 contas").waitFor();
   await dialog.getByText("editor@example.com").waitFor();
+  const editorRole = dialog.getByLabel("Perfil de editor@example.com");
+  expect(await editorRole.inputValue()).toBe("editor");
+  page.once("dialog", (prompt) => prompt.dismiss());
+  await editorRole.selectOption("admin");
+  expect(await editorRole.inputValue()).toBe("editor");
+  for (const role of ["admin", "editor"]) {
+    page.once("dialog", (prompt) => prompt.accept());
+    const saved = page.waitForResponse(
+      (r) => r.request().method() === "PATCH" && r.url().endsWith("/api/users"),
+    );
+    await editorRole.selectOption(role);
+    expect((await saved).ok()).toBe(true);
+    await dialog.getByText("Perfil atualizado.").waitFor();
+    expect(await editorRole.inputValue()).toBe(role);
+    expect(await adminRole.isDisabled()).toBe(role === "editor");
+  }
   expect(await confirm.inputValue()).toBe("");
   expect(await (await page.request.get("/api/me")).json()).toEqual({
     user: "admin@example.com",
@@ -42,16 +59,19 @@ export async function verifyUserRegistration(page: Page) {
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
-  await dialog.getByLabel("Nome", { exact: true }).fill("Equipe");
-  await dialog.getByLabel("E-mail").fill("equipe@example.com");
-  await dialog
-    .getByLabel("Senha", { exact: true })
-    .fill("senha-de-teste-forte");
-  await confirm.fill("senha-de-teste-forte");
-  await create.click();
-  await dialog.getByText("3 de 3 contas").waitFor();
-  await dialog.getByText("Limite de contas atingido.").waitFor();
-  expect(await create.count()).toBe(0);
+  for (const name of ["Equipe", "Quarta"]) {
+    const email = name.toLowerCase() + "@example.com";
+    await dialog.getByLabel("Nome", { exact: true }).fill(name);
+    await dialog.getByLabel("E-mail").fill(email);
+    await dialog
+      .getByLabel("Senha", { exact: true })
+      .fill("senha-de-teste-forte");
+    await confirm.fill("senha-de-teste-forte");
+    await create.click();
+    await dialog.getByText(email).waitFor();
+  }
+  expect(await create.isEnabled()).toBe(true);
+  expect(await dialog.getByText(/de 3 contas/).count()).toBe(0);
   await page.setViewportSize(desktop);
   await dialog.getByRole("tab", { name: "Exportar/Importar" }).click();
   await dialog.getByRole("button", { name: "Importar JSON" }).waitFor();

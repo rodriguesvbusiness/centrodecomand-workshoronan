@@ -51,11 +51,18 @@ dialog.settings {
 }
 .account-role {
   flex: none;
+  width: auto;
+  border: 1px solid var(--ln);
+  min-height: 36px;
   background: var(--azs);
   color: var(--az);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 13px;
+}
+.account-role:disabled {
+  cursor: default;
+  opacity: 0.75;
 }
 .account-success {
   color: var(--ok);

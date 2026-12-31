@@ -42,7 +42,7 @@ const router = createHashRouter([
     loader: () => api.me(),
     Component: Shell,
     ErrorBoundary: RouteError,
-    shouldRevalidate: () => false,
+    shouldRevalidate: ({ currentUrl, nextUrl }) => currentUrl.href === nextUrl.href,
     children: [
       ...modules.map(({ id }) => ({
         path: id,

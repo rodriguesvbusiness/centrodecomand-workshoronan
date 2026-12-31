@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { PanelApi } from "../../src/client";
 import { TabBar } from "../ui/ModuleTabs";
-import { Users } from "./Users";
+import { Users, type UsersApi } from "./Users";
 import "./settings.css";
 
 const tabs = ["Usuários", "Exportar/Importar"] as const;
 type Props = {
-  api: Pick<PanelApi, "listUsers" | "createUser">;
+  api: UsersApi;
   children: (close: () => void) => ReactNode;
 };
 

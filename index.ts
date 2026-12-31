@@ -1,4 +1,5 @@
 import { createUsers } from "./src/users";
+import { adminEmailsSchema, ProfileConfigError } from "./src/profiles";
 import { MongoClient } from "mongodb";
 import { z } from "zod";
 import { createAuth } from "./src/auth";
@@ -18,15 +19,7 @@ const config = z
     MONGO_DATABASE: z.string().trim().min(1).default("painel"),
     BASE_URL: z.url({ protocol: /^https?$/ }),
     BETTER_AUTH_SECRET: z.string().min(32),
-    ADMIN_EMAILS: z
-      .string()
-      .transform((value) =>
-        value
-          .split(",")
-          .map((email) => email.trim().toLowerCase())
-          .filter(Boolean),
-      )
-      .pipe(z.array(z.email()).min(1)),
+    ADMIN_EMAILS: adminEmailsSchema,
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   })
   .safeParse(process.env);
@@ -68,18 +61,25 @@ try {
 
   stage = "Aplicação";
   const auth = createAuth(client, MONGO_DATABASE, BASE_URL, BETTER_AUTH_SECRET);
-  const setup = createSetup(
+  const users = await createUsers(
     client.db(MONGO_DATABASE),
     auth,
-    origin,
-    ADMIN_EMAILS[0]!,
-    config.data.SETUP_TOKEN,
+    ADMIN_EMAILS,
   );
+  const setup = users.firstAdmin
+    ? createSetup(
+        client.db(MONGO_DATABASE),
+        auth,
+        origin,
+        users.firstAdmin,
+        config.data.SETUP_TOKEN,
+      )
+    : undefined;
   const needsSetup = await setup?.pending();
   const app = createApp(
     auth,
     new PanelStore(client, MONGO_DATABASE),
-    createUsers(client.db(MONGO_DATABASE), auth, ADMIN_EMAILS),
+    users,
     origin,
     { setup },
   );
@@ -106,6 +106,8 @@ try {
         ? "[MongoDB] Autenticação recusada. Confira as credenciais de MONGO_URL."
         : "[MongoDB] Falha na conexão. Confira MONGO_URL e, em ambiente local, execute docker compose ps.",
     );
+  } else if (error instanceof ProfileConfigError) {
+    console.error("[Config]", error.message);
   } else if (code === "EADDRINUSE") {
     console.error(
       `[HTTP] Porta ${PORT} ocupada. Encerre a outra instância ou ajuste PORT e BASE_URL no .env.`,

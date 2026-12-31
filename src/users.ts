@@ -1,66 +1,70 @@
 import { MongoServerError, type Db } from "mongodb";
+import { APIError } from "better-auth/api";
 import { z } from "zod";
 import type { createAuth } from "./auth";
+import { createProfiles, emailInput, UserConflict } from "./profiles";
 
-const limit = 3;
 export const accountInput = z.strictObject({
   name: z.string().trim().min(1).max(100),
-  email: z.string().trim().toLowerCase().pipe(z.email()),
+  email: emailInput,
   password: z.string().min(12).max(128),
 });
 export type NewUser = z.infer<typeof accountInput>;
-type Account = Pick<NewUser, "name" | "email"> & { panelSlot?: number };
-export class UserConflict extends Error {}
+type Account = Pick<NewUser, "name" | "email">;
 
-export function createUsers(
+export async function createUsers(
   db: Db,
   auth: ReturnType<typeof createAuth>,
   adminEmails: string[],
 ) {
   const users = db.collection<Account>("user");
-  const isAdmin = (email: string) => adminEmails.includes(email.toLowerCase());
+  const profiles = createProfiles(db, adminEmails);
+  const firstAdmin = await profiles.initialize();
 
   async function list() {
+    const admins = await profiles.listAdmins();
     const accounts = await users
       .find({}, { projection: { _id: 0, name: 1, email: 1 } })
       .sort({ _id: 1 })
       .toArray();
     return {
-      limit,
       users: accounts.map(({ name, email }) => ({
         name,
         email,
-        admin: isAdmin(email),
+        admin: admins.has(email),
       })),
     };
   }
 
   async function create(data: unknown) {
     const account = accountInput.parse(data);
-    // O índice esparso preserva as contas existentes e impede que dois cadastros ocupem a última vaga.
-    await users.createIndex({ panelSlot: 1 }, { unique: true, sparse: true });
-    const accounts = await users
-      .find({}, { projection: { email: 1, panelSlot: 1 } })
-      .toArray();
-    if (accounts.some((u) => u.email.toLowerCase() === account.email))
-      throw new UserConflict("Este e-mail já está cadastrado.");
-    if (accounts.length >= limit)
-      throw new UserConflict("Limite de três usuários atingido.");
-    const panelSlot = Array.from({ length: limit }, (_, i) => i + 1).find(
-      (slot) => !accounts.some((u) => u.panelSlot === slot),
-    );
+    const pending = firstAdmin && (await profiles.initialize());
+    if (pending && account.email !== pending)
+      throw new UserConflict(
+        "Use o primeiro e-mail configurado em ADMIN_EMAILS.",
+      );
     try {
       // API administrativa no servidor. A sessão do administrador permanece a mesma.
-      await auth.api.createUser({ body: { ...account, data: { panelSlot } } });
+      await auth.api.createUser({ body: account });
+      if (pending) await profiles.initialize();
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000)
-        throw new UserConflict(
-          "Outro cadastro foi concluído. Atualize a lista e tente novamente.",
-        );
+      if (
+        (error instanceof MongoServerError && error.code === 11000) ||
+        (error instanceof APIError &&
+          error.body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL")
+      )
+        throw new UserConflict("Este e-mail já está cadastrado.");
       throw error;
     }
   }
-  return { list, create, isAdmin };
+  return {
+    list,
+    create,
+    firstAdmin,
+    initialize: profiles.initialize,
+    isAdmin: profiles.isAdmin,
+    changeProfile: profiles.change,
+  };
 }
-export type UserService = ReturnType<typeof createUsers>;
+export type UserService = Awaited<ReturnType<typeof createUsers>>;
 export type UserList = Awaited<ReturnType<UserService["list"]>>;

@@ -1,11 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useRevalidator } from "react-router";
+import { AccountList } from "./AccountList";
 import type { PanelApi } from "../../src/client";
 import type { UserList } from "../../src/users";
 import { Field } from "../ui/Fields";
 
-type Props = { api: Pick<PanelApi, "listUsers" | "createUser"> };
+export type UsersApi = Pick<PanelApi, "listUsers" | "createUser" | "changeProfile">;
+type Props = { api: UsersApi };
 
 export function Users({ api }: Props) {
+  const { revalidate } = useRevalidator();
   const [list, setList] = useState<UserList>();
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -27,7 +31,28 @@ export function Users({ api }: Props) {
     };
   }, [api, reload]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function save(action: () => Promise<UserList | null>, success: string) {
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await action();
+      if (!result) {
+        await revalidate();
+        return;
+      }
+      setList(result);
+      setMessage(success);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Falha ao salvar.");
+      setReload((n) => n + 1);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     const form = event.currentTarget;
@@ -38,23 +63,15 @@ export function Users({ api }: Props) {
       setError("As senhas não coincidem.");
       return;
     }
-    setSaving(true);
-    setError("");
-    try {
+    void save(async () => {
       const result = await api.createUser({
         name: String(fields.get("name")),
         email: String(fields.get("email")),
         password,
       });
-      setList(result);
-      setMessage("Usuário cadastrado.");
       form.reset();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Falha ao cadastrar usuário.");
-      setReload((n) => n + 1);
-    } finally {
-      setSaving(false);
-    }
+      return result;
+    }, "Usuário cadastrado.");
   }
   if (!list)
     return error ? (
@@ -75,23 +92,12 @@ export function Users({ api }: Props) {
 
   return (
     <>
-      <div className="row settings-heading">
-        <h3>Usuários cadastrados</h3>
-        <span className="small muted">
-          {list.users.length} de {list.limit} contas
-        </span>
-      </div>
-      <ul className="account-list">
-        {list.users.map((user) => (
-          <li key={user.email}>
-            <div>
-              <strong>{user.name}</strong>
-              <div className="small muted">{user.email}</div>
-            </div>
-            <span className="account-role">{user.admin ? "Administrador" : "Editor"}</span>
-          </li>
-        ))}
-      </ul>
+      <h3>Usuários cadastrados</h3>
+      <AccountList
+        users={list.users}
+        disabled={saving}
+        onChange={(profile) => save(() => api.changeProfile(profile), "Perfil atualizado.")}
+      />
       {message && (
         <span className="account-success" role="status">
           {message}
@@ -102,47 +108,43 @@ export function Users({ api }: Props) {
           {error}
         </span>
       )}
-      {list.users.length >= list.limit ? (
-        <div className="muted">Limite de contas atingido.</div>
-      ) : (
-        <form onSubmit={submit}>
-          <h3>Novo usuário</h3>
-          <div className="account-fields">
-            <Field l="Nome">
-              <input name="name" required maxLength={100} pattern=".*\S.*" autoComplete="off" />
-            </Field>
-            <Field l="E-mail">
-              <input name="email" type="email" required autoComplete="off" />
-            </Field>
-            <Field l="Senha">
-              <input
-                type="password"
-                name="password"
-                required
-                minLength={12}
-                maxLength={128}
-                autoComplete="new-password"
-              />
-            </Field>
-            <Field l="Confirme a senha">
-              <input
-                type="password"
-                name="confirmation"
-                required
-                minLength={12}
-                maxLength={128}
-                autoComplete="new-password"
-              />
-            </Field>
-          </div>
-          <div className="row settings-heading">
-            <span className="small muted">Use de 12 a 128 caracteres na senha.</span>
-            <button type="submit" className="pri" disabled={saving}>
-              {saving ? "Cadastrando…" : "Cadastrar usuário"}
-            </button>
-          </div>
-        </form>
-      )}
+      <form onSubmit={submit}>
+        <h3>Novo usuário</h3>
+        <div className="account-fields">
+          <Field l="Nome">
+            <input name="name" required maxLength={100} pattern=".*\S.*" autoComplete="off" />
+          </Field>
+          <Field l="E-mail">
+            <input name="email" type="email" required autoComplete="off" />
+          </Field>
+          <Field l="Senha">
+            <input
+              type="password"
+              name="password"
+              required
+              minLength={12}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </Field>
+          <Field l="Confirme a senha">
+            <input
+              type="password"
+              name="confirmation"
+              required
+              minLength={12}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </Field>
+        </div>
+        <div className="row settings-heading">
+          <span className="small muted">Use de 12 a 128 caracteres na senha.</span>
+          <button type="submit" className="pri" disabled={saving}>
+            Cadastrar usuário
+          </button>
+        </div>
+      </form>
     </>
   );
 }
