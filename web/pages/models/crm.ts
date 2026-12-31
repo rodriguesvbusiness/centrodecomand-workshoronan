@@ -1,0 +1,26 @@
+export type CrmEntry = {
+  id: string;
+  date: string;
+  name: string;
+  contact: string;
+  city: string;
+  perfil: string;
+  origem: string;
+  amb: string;
+  prod: string;
+  lot: string;
+  qty: number | null;
+  vWs: number | null;
+  vPr: number | null;
+  disc: number | null;
+  paid: number | null;
+  refund: number | null;
+  forma: string;
+  stage: string;
+  next: string;
+  resp: string;
+  due: string;
+  occCat: string;
+  bsId: string;
+  notes: string;
+};

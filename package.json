@@ -5,16 +5,20 @@
   "private": true,
   "scripts": {
     "start": "bun run index.ts",
-    "build": "bun build src/client.ts --outdir dist --target browser",
+    "build": "bun --bun vite build",
     "typecheck": "bun check",
     "test": "bun test",
-    "user:create": "bun run src/provision.ts"
+    "user:create": "bun run src/provision.ts",
+    "dev": "bun --bun vite build --watch"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/bun": "^1.5.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "prettier": "^3.10.3",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "8.4.6"
   },
   "peerDependencies": {
     "typescript": "^7"
@@ -23,10 +27,10 @@
     "better-auth": "^1.7.32",
     "elysia": "^1.4.34",
     "fast-deep-equal": "^3.1.5",
-    "htm": "3.1.1",
     "mongodb": "^7",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
     "zod": "^4.6.7"
   }
 }

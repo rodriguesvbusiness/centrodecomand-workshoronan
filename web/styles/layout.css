@@ -1,0 +1,185 @@
+.scroll {
+  overflow-x: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.app {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.side {
+  background: var(--sf);
+  border-right: 1px solid var(--ln);
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.logo-slot {
+  border: 1px dashed var(--ln);
+  color: var(--mut);
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 12px;
+}
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav a {
+  color: var(--ink);
+  text-decoration: none;
+  padding: 9px 10px;
+  border-radius: 6px;
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+}
+.nav a i {
+  font: italic 15px "Instrument Serif";
+  width: 22px;
+  color: var(--mut);
+}
+.nav a:hover {
+  background: var(--sf2);
+}
+.nav a.on {
+  background: var(--azs);
+  color: var(--az);
+  font-weight: 600;
+}
+.nav a.on i {
+  color: inherit;
+}
+.side small {
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: auto;
+  padding: 0 8px;
+}
+.menu-edit {
+  color: var(--az);
+  font-size: 13px;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+.nav-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 30px auto;
+  gap: 4px;
+}
+.ne input {
+  background: var(--sf2);
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.ne button {
+  min-height: 32px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.ne.off input {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--sf);
+  border-bottom: 1px solid var(--ln);
+  padding: 12px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+}
+.top h2 {
+  font-size: 17px;
+}
+.top .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: var(--mut);
+  font-size: 13px;
+  align-items: center;
+}
+.top .meta b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.top .acts {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+main {
+  padding: 28px 28px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1500px;
+}
+.hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 24px;
+  justify-content: space-between;
+}
+.hd h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.04;
+}
+.hd p {
+  color: var(--mut);
+  max-width: 70ch;
+  margin: 6px 0 0;
+}
+.card > h3 {
+  font-size: 17px;
+  margin-bottom: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.card > h3 small {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 400;
+}
+.g {
+  display: grid;
+  gap: 16px;
+}
+.g2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+.g3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.g4 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}

@@ -34,13 +34,10 @@ test.skipIf(!uri)(
         },
       });
       const logs: string[] = [];
-      const app = createApp(
-        auth,
-        new PanelStore(client, db),
-        ["admin@example.com"],
-        origin,
-        { log: (message) => logs.push(message) },
-      );
+      const store = new PanelStore(client, db);
+      const app = createApp(auth, store, ["admin@example.com"], origin, {
+        log: (message) => logs.push(message),
+      });
       const call = (
         path: string,
         method = "GET",
@@ -59,6 +56,7 @@ test.skipIf(!uri)(
           }),
         );
       expect((await call("/api/panel")).status).toBe(401);
+      expect((await call("/api/panel/views/decisoes")).status).toBe(401);
       expect(
         (
           await call("/api/auth/sign-up/email", "POST", {
@@ -78,6 +76,26 @@ test.skipIf(!uri)(
         .map((x) => x.split(";")[0])
         .join("; ");
       expect(cookie).toContain("session_token");
+      const emptyView = await call(
+        "/api/panel/views/decisoes",
+        "GET",
+        undefined,
+        cookie,
+      );
+      expect(emptyView.status).toBe(200);
+      expect(await emptyView.json()).toBeNull();
+      const wrongOrigin = await app.handle(
+        new Request(origin + "/api/panel", {
+          method: "PATCH",
+          headers: {
+            cookie,
+            origin: "https://other.example.com",
+            "content-type": "application/json",
+          },
+          body: "{}",
+        }),
+      );
+      expect(wrongOrigin.status).toBe(403);
       const initial = {
         meta: { name: "Fictício" },
         lots: [],
@@ -87,6 +105,46 @@ test.skipIf(!uri)(
       expect((await call("/api/panel", "POST", initial, cookie)).status).toBe(
         400,
       );
+      await store.initialize(
+        { ...initial, decisions: [], secretField: "não projetar" },
+        "admin",
+      );
+      const projected = await call(
+        "/api/panel/views/decisoes",
+        "GET",
+        undefined,
+        cookie,
+      );
+      expect(projected.status).toBe(200);
+      const projectedBody = await projected.json();
+      expect(projectedBody.state.decisions).toEqual([]);
+      expect(projectedBody.state).not.toHaveProperty("secretField");
+      expect(
+        (await call("/api/panel/views/__proto__", "GET", undefined, cookie))
+          .status,
+      ).toBe(404);
+      const savedView = await call(
+        "/api/panel",
+        "PATCH",
+        {
+          revision: 0,
+          route: "decisoes",
+          changes: [
+            {
+              module: "decisions",
+              before: [],
+              after: [{ id: "d" }],
+              beforeExists: true,
+              afterExists: true,
+            },
+          ],
+        },
+        cookie,
+      );
+      expect(savedView.status).toBe(200);
+      const savedBody = await savedView.json();
+      expect(savedBody.state.decisions).toEqual([{ id: "d" }]);
+      expect(savedBody.state).not.toHaveProperty("secretField");
       const editor = await call("/api/auth/sign-in/email", "POST", {
         email: "editor@example.com",
         password: "senha-de-teste-forte",

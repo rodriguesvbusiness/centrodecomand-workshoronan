@@ -11,14 +11,14 @@
   <style>
     body { min-height:100svh; display:grid; place-items:center; padding:clamp(16px,5vw,60px) }
     main.card { display:grid; grid-template-columns: 42% 1fr; width:min(100%,900px); overflow:hidden; padding:0; box-shadow:0 12px 45px #19152b0b }
-    aside { display:flex; flex-direction:column; justify-content:space-between; gap:80px; color:white; background:#2b2bd8; padding:38px; position:relative; isolation:isolate }
+    aside { display:flex; flex-direction:column; justify-content:space-between; gap:80px; border-right:1px solid var(--ln); padding:38px; position:relative; isolation:isolate }
     .brand {padding:0}
     .brand b {font-family:"Instrument Sans",system-ui,sans-serif}
     .brand span {display:block; margin-top:5px;font-family:"Instrument Serif", Georgia, serif}
     .edition {margin:0; font-size:clamp(38px,5vw,56px); line-height:1; letter-spacing:-.04em}
-    .edition em {font-size:1.17em}
+    .edition em {font-size:1.17em;color:var(--az)}
     .edition small {display:block; font-size:13px; letter-spacing:.14em; margin-bottom:16px}
-    .lines {position:absolute; inset:0; width:100%;height:100%;z-index:-1;opacity:.38}
+    .lines {position:absolute; inset:0; width:100%;height:100%;z-index:-1;opacity:.25;color:var(--az)}
     body:not([data-setup]) .lines {height:78%}
     section {align-self:center;padding:clamp(32px,5vw,64px)}
     h1 {font-size:clamp(32px,3.4vw,42px);line-height:1.12}
@@ -41,7 +41,7 @@
     #error:empty,body:not([data-setup]) .setup,body[data-setup] .login,body:not([data-setup="remote"]) .remote {display:none}
     @media(max-width:720px) {
       main.card {grid-template-columns:1fr;max-width:470px}
-      aside {padding:22px 24px;gap:20px;flex-direction:row;align-items:center}
+      aside {padding:22px 24px;gap:20px;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--ln)}
       .brand b {font-size:12px}
       .brand span {font-size:21px}
       body .lines,body:not([data-setup]) .lines {opacity:.12;height:100%}
@@ -50,14 +50,13 @@
       section {padding:30px 24px}
       .intro {margin-bottom:20px}
     }
-    @media(prefers-color-scheme:dark){button.pri {color:#101016}}
   </style>
 </head>
 <body>
   <main class="card">
     <aside>
       <div class="brand"><b>Over Barber Academy</b><span>Command Center</span></div>
-      <svg class="lines" viewBox="0 0 380 560" preserveAspectRatio="xMidYMid slice" fill="none" stroke="white" stroke-width=".8" aria-hidden="true">
+      <svg class="lines" viewBox="0 0 380 560" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true">
         <defs><path id="arc" d="M-100 366 C82 138 247 494 458 38"/><g id="arcs"><use href="#arc"/><use href="#arc" y="8"/><use href="#arc" y="16"/><use href="#arc" y="24"/></g></defs>
         <use href="#arcs" y="-84"/><use href="#arcs" y="-52"/><use href="#arcs" y="-20"/><use href="#arcs" y="12"/><use href="#arcs" y="44"/><use href="#arcs" y="76"/>
       </svg>

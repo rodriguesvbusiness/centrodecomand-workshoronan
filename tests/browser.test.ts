@@ -1,3 +1,4 @@
+import { compute } from "../src/calculations";
 import { test, expect } from "bun:test";
 import { chromium } from "@playwright/test";
 import { MongoClient } from "mongodb";
@@ -6,6 +7,7 @@ import { createApp } from "../src/app";
 import { PanelStore } from "../src/store";
 import { createSetup } from "../src/setup";
 import { verifyImports } from "./imports";
+import { verifyViewRequests } from "./view-requests";
 
 const uri = process.env.TEST_MONGO_URL;
 test.skipIf(!uri)(
@@ -34,12 +36,28 @@ test.skipIf(!uri)(
         origin,
         { setup, log: () => {} },
       ).listen({ hostname: "127.0.0.1", port });
-      const a = await browser.newContext({ baseURL: origin }),
-        b = await browser.newContext({ baseURL: origin });
+      const a = await browser.newContext({
+          baseURL: origin,
+          colorScheme: "dark",
+        }),
+        b = await browser.newContext({ baseURL: origin, colorScheme: "light" });
       const pa = await a.newPage(),
         pb = await b.newPage();
+      const pageErrors: string[] = [];
+      for (const page of [pa, pb])
+        page.on("pageerror", (error) => pageErrors.push(error.message));
+      expect((await pa.request.get("/assets/example.js")).status()).toBe(401);
+      async function expectWhiteTheme(page: typeof pa) {
+        for (const selector of ["body", ".side, main.card"]) {
+          const background = await page
+            .locator(selector)
+            .evaluate((element) => getComputedStyle(element).backgroundColor);
+          expect(background).toBe("rgb(255, 255, 255)");
+        }
+      }
       async function login(page: typeof pa, email: string) {
         await page.goto(origin);
+        await expectWhiteTheme(page);
         await page.getByLabel("E-mail").fill(email);
         await page
           .getByLabel("Senha", { exact: true })
@@ -51,6 +69,7 @@ test.skipIf(!uri)(
       }
       await pa.goto(origin);
       expect(new URL(pa.url()).pathname).toBe("/setup");
+      await expectWhiteTheme(pa);
       expect(await pa.getByLabel("E-mail").inputValue()).toBe(admin);
       await pa.getByLabel("Seu nome").fill("Admin");
       await pa
@@ -68,6 +87,7 @@ test.skipIf(!uri)(
       expect(created.status()).toBe(200);
       expect((await created.headerValue("set-cookie")) !== null).toBe(true);
       await pa.getByRole("button", { name: "Sair" }).waitFor({ timeout: 5000 });
+      await expectWhiteTheme(pa);
       await pb.goto(origin + "/setup");
       expect(new URL(pb.url()).pathname).toBe("/");
       expect(
@@ -86,6 +106,87 @@ test.skipIf(!uri)(
         },
       });
       await login(pb, "editor@example.com");
+      await expectWhiteTheme(pb);
+      await verifyViewRequests(a, origin);
+      expect(
+        (
+          await (
+            await browser.newContext({ baseURL: origin })
+          ).request.get("/api/panel/events")
+        ).status(),
+      ).toBe(401);
+      // Observe actual streamed messages in a second authenticated session.
+      await pb.evaluate(() => {
+        const source = new EventSource("/api/panel/events");
+        (window as any).testEvents = [];
+        (window as any).testSource = source;
+        source.addEventListener("panel", (event) =>
+          (window as any).testEvents.push(
+            JSON.parse((event as MessageEvent).data),
+          ),
+        );
+      });
+      await pb.waitForFunction(
+        () => (window as any).testSource.readyState === EventSource.OPEN,
+      );
+      await Promise.all(
+        [pa, pb].map(async (page) => {
+          await page.locator('a[href="#/financeiro"]').click();
+          await page
+            .locator("main tbody tr")
+            .first()
+            .getByRole("spinbutton")
+            .first()
+            .waitFor();
+        }),
+      );
+      const fieldA = pa
+        .locator("main tbody tr")
+        .first()
+        .getByRole("spinbutton")
+        .first();
+      const fieldB = pb
+        .locator("main tbody tr")
+        .nth(1)
+        .getByRole("spinbutton")
+        .first();
+      await fieldB.fill("34567");
+      await fieldA.fill("23456");
+      await pa.getByRole("button", { name: "Salvar", exact: true }).click();
+      await pa.getByText("Alterações salvas.").waitFor();
+      await pb.waitForFunction(() => (window as any).testEvents.length > 0);
+      const notices = await pb.evaluate(() => (window as any).testEvents);
+      expect(notices.at(-1).domains).toContain("costs");
+      expect(Object.keys(notices.at(-1)).sort()).toEqual([
+        "domains",
+        "revision",
+      ]);
+      expect(await fieldB.inputValue()).toBe("34567");
+      await pb.getByRole("button", { name: "Salvar", exact: true }).click();
+      await pb.getByText("Alterações salvas.").waitFor();
+      await pa.waitForFunction(() => {
+        const inputs = document.querySelectorAll<HTMLInputElement>(
+          "main tbody tr input[type=number]",
+        );
+        return Array.from(inputs).some((input) => input.value === "34567");
+      });
+      // Disconnect a client, change the server, and reconcile on EventSource reconnect.
+      await b.setOffline(true);
+      await fieldA.fill("45678");
+      await pa.getByRole("button", { name: "Salvar", exact: true }).click();
+      await pa.getByText("Altera\u00e7\u00f5es salvas.").waitFor();
+      await b.setOffline(false);
+      await pb.waitForFunction(
+        () =>
+          Array.from(
+            document.querySelectorAll<HTMLInputElement>(
+              "main tbody tr input[type=number]",
+            ),
+          ).some((input) => input.value === "45678"),
+        null,
+        { timeout: 15000 },
+      );
+      await pb.evaluate(() => (window as any).testSource.close());
       const initial = await pa.evaluate(async () =>
         (await fetch("/api/panel")).json(),
       );
@@ -101,13 +202,22 @@ test.skipIf(!uri)(
       await pa.evaluate(
         async ({ base, pastDay }) => {
           base.state.hist = { ...base.state.hist, [pastDay]: 12345 };
-          return (window as any).collab.replace(base, base.state);
+          const response = await fetch("/api/panel", {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              revision: base.revision,
+              state: base.state,
+            }),
+          });
+          if (!response.ok)
+            throw new Error("Não foi possível preparar os dados do teste");
         },
         { base: baseA, pastDay },
       );
       async function editExpense(page: typeof pa, row: number, value: string) {
         await page.reload();
-        await page.locator('a[href="#financeiro"]').click();
+        await page.locator('a[href="#/financeiro"]').click();
         await page
           .locator("main tbody tr")
           .nth(row)
@@ -119,6 +229,17 @@ test.skipIf(!uri)(
         editExpense(pa, 0, "31001"),
         editExpense(pb, 1, "32002"),
       ]);
+      await pa.locator('a[href="#/caixa"]').click();
+      await pa.locator('main[data-module="caixa"] h1').first().waitFor();
+      await pa.goBack();
+      expect(
+        await pa
+          .locator("main tbody tr")
+          .first()
+          .getByRole("spinbutton")
+          .first()
+          .inputValue(),
+      ).toBe("31001");
       await Promise.all(
         [pa, pb].map(async (page) => {
           await page
@@ -131,15 +252,8 @@ test.skipIf(!uri)(
       await pb.reload();
       await pa.getByRole("button", { name: "Sair" }).waitFor();
       await pb.getByRole("button", { name: "Sair" }).waitFor();
-      const merged = await pa.evaluate(async () => {
-        const panel = await (await fetch("/api/panel")).json();
-        return {
-          panel,
-          profit: Math.round(
-            (window as any).calculations.compute(panel.state).profit,
-          ),
-        };
-      });
+      const panel = await (await pa.request.get("/api/panel")).json();
+      const merged = { panel, profit: Math.round(compute(panel.state).profit) };
       const day = new Intl.DateTimeFormat("en-CA", {
         timeZone: "America/Fortaleza",
         year: "numeric",
@@ -150,6 +264,8 @@ test.skipIf(!uri)(
       expect(merged.panel.state.costs[1].orc).toBe(32002);
       expect(merged.panel.state.hist[day]).toBe(merged.profit);
       expect(merged.panel.state.hist[pastDay]).toBe(12345);
+      await pb.getByRole("button", { name: "Editar menu" }).click();
+      await pb.getByLabel("Nome no menu").first().fill("Edição conflitante");
       await pa.getByRole("button", { name: "Editar menu" }).click();
       await pa.getByLabel("Nome no menu").first().fill("Teste fictício");
       await pa.waitForTimeout(900);
@@ -164,8 +280,6 @@ test.skipIf(!uri)(
         (await fetch("/api/panel")).json(),
       );
       expect(saved.state.menu[0].label).toBe("Teste fictício");
-      await pb.getByRole("button", { name: "Editar menu" }).click();
-      await pb.getByLabel("Nome no menu").first().fill("Edição conflitante");
       await pb.getByRole("button", { name: "Salvar", exact: true }).click();
       await pb.getByText(/Conflito de edição/).waitFor();
       await pb.waitForTimeout(800);
@@ -181,17 +295,49 @@ test.skipIf(!uri)(
       await pb.getByRole("button", { name: "Sair" }).click();
       await pb.getByRole("button", { name: "Entrar" }).waitFor();
       await verifyImports(pa);
-      const pageErrors: string[] = [];
-      pa.on("pageerror", (error) => pageErrors.push(error.message));
+
       await pa.reload();
+      expect(initial.state.menu).toHaveLength(20);
+      let totalTabs = 0;
       for (const { id } of initial.state.menu) {
-        const link = pa.locator(`nav a[href="#${id}"]`);
+        const link = pa.locator(`nav a[href="#/${id}"]`);
         await link.click({ timeout: 3000 });
         await pa
-          .locator(`nav a[href="#${id}"][aria-current=page]`)
+          .locator(`nav a[href="#/${id}"][aria-current=page]`)
           .waitFor({ timeout: 3000 });
+        await pa
+          .locator(`main[data-module="${id}"] h1`)
+          .first()
+          .waitFor({ timeout: 4000 });
+        const tabs = pa.getByRole("tab");
+        const tabCount = await tabs.count();
+        totalTabs += tabCount;
+        for (let i = 1; i < tabCount; i++) {
+          await tabs.nth(i).click({ timeout: 3000 });
+          await tabs
+            .nth(i)
+            .and(pa.locator('[aria-selected="true"]'))
+            .waitFor({ timeout: 3000 });
+        }
         expect(pageErrors).toEqual([]);
       }
+      expect(totalTabs).toBe(21);
+      await pa.goto(origin + "/#gestao");
+      await pa
+        .locator('main[data-module="tarefas"] h1')
+        .first()
+        .waitFor({ timeout: 4000 });
+      await pa.goto(origin + "/#financeiro");
+      await pa
+        .locator('main[data-module="financeiro"] h1')
+        .first()
+        .waitFor({ timeout: 4000 });
+      expect(pageErrors).toEqual([]);
+      await pa.getByRole("tab", { name: "DRE gerencial" }).click();
+      await pa.reload();
+      await pa
+        .getByRole("tab", { selected: true, name: "DRE gerencial" })
+        .waitFor({ timeout: 4000 });
       await a.close();
       await b.close();
     } finally {

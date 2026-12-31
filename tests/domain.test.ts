@@ -95,3 +95,43 @@ test("painel v2 exige estrutura e valida referências sem descartar campos", () 
   expect(stateSchema.safeParse(invalid).success).toBe(false);
   expect(panelSchema.safeParse({ ...panel, v: 1 }).success).toBe(false);
 });
+
+test("leads aninhados permitem edições independentes e detectam exclusão e reordenação", () => {
+  const original = {
+    sp: {
+      leads: [
+        { id: "a", value: 0 },
+        { id: "b", value: 0 },
+      ],
+      quotas: [],
+    },
+  };
+  const a = structuredClone(original),
+    b = structuredClone(original);
+  a.sp.leads[0]!.value = 1;
+  b.sp.leads[1]!.value = 2;
+  const merged = applyChanges(
+    applyChanges(original, diff(original, a)).state,
+    diff(original, b),
+  );
+  expect(merged.conflicts).toEqual([]);
+  expect(
+    (merged.state.sp as typeof original.sp).leads.map((lead) => lead.value),
+  ).toEqual([1, 2]);
+  const removed = structuredClone(original);
+  removed.sp.leads.shift();
+  expect(
+    applyChanges(
+      applyChanges(original, diff(original, removed)).state,
+      diff(original, a),
+    ).conflicts,
+  ).toEqual(["sp/leads/a"]);
+  const reordered = structuredClone(original);
+  reordered.sp.leads.reverse();
+  expect(
+    applyChanges(
+      applyChanges(original, diff(original, a)).state,
+      diff(original, reordered),
+    ).conflicts,
+  ).toEqual(["sp/leads"]);
+});

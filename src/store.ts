@@ -1,4 +1,5 @@
-import { compute } from "./calculations.js";
+import { compute } from "./calculations";
+import { mongoViewProjection, type PanelRoute } from "./panel-views";
 import { BSON, MongoClient, type Collection } from "mongodb";
 import {
   applyChanges,
@@ -41,6 +42,27 @@ export class PanelStore {
   async read(): Promise<Panel | null> {
     return this.panels.findOne({ _id: "evento" });
   }
+  async readCurrent(): Promise<Pick<Panel, "state" | "revision"> | null> {
+    return this.panels.findOne(
+      { _id: "evento" },
+      { projection: { _id: 0, state: 1, revision: 1 } },
+    );
+  }
+  async readRevision() {
+    const panel = await this.panels.findOne(
+      { _id: "evento" },
+      { projection: { _id: 0, revision: 1 } },
+    );
+    return panel?.revision ?? -1;
+  }
+  async readView(
+    route: PanelRoute,
+  ): Promise<Pick<Panel, "state" | "revision"> | null> {
+    return this.panels.findOne<Pick<Panel, "state" | "revision">>(
+      { _id: "evento" },
+      { projection: mongoViewProjection(route) },
+    );
+  }
   async initialize(state: State, author: string): Promise<void> {
     stateSchema.parse(state);
     await this.panels.insertOne({
@@ -76,15 +98,17 @@ export class PanelStore {
           touched.some(
             (other) =>
               change.module === other.module &&
-              (change.id === undefined ||
-                other.id === undefined ||
-                change.id === other.id),
+              (change.path !== other.path
+                ? !change.path || !other.path
+                : change.id === undefined ||
+                  other.id === undefined ||
+                  change.id === other.id),
           ),
         )
         .map((change) =>
           change.id === undefined
             ? change.module
-            : `${change.module}/${change.id}`,
+            : `${change.module}${change.path ? `/${change.path}` : ""}/${change.id}`,
         );
       if (conflicts.length) throw new ConflictError(conflicts);
       const result = applyChanges(panel.state, changes);
@@ -99,10 +123,31 @@ export class PanelStore {
           month: "2-digit",
           day: "2-digit",
         }).format(new Date());
-        state.hist = {
-          ...(state.hist as Record<string, unknown> | undefined),
-          [day]: Math.round(compute(state).profit),
-        };
+        const financeFields = new Set([
+          "meta",
+          "cats",
+          "lots",
+          "prac",
+          "crm",
+          "sp",
+          "otherRev",
+          "occ",
+          "ambCfg",
+          "amb",
+          "costs",
+          "cash",
+          "fees",
+        ]);
+        const history = state.hist as Record<string, unknown> | undefined;
+        if (
+          !history ||
+          !Object.hasOwn(history, day) ||
+          changes.some((change) => financeFields.has(change.module))
+        )
+          state.hist = {
+            ...(state.hist as Record<string, unknown> | undefined),
+            [day]: Math.round(compute(state).profit),
+          };
       }
       const revision = panel.revision + 1;
       const history = retainHistory(

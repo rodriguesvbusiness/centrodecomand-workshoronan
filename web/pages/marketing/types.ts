@@ -1,0 +1,61 @@
+import type { PageProps, Metrics } from "../../shared/page";
+import type { CrmRecord } from "../../../src/calculation-types";
+import type { FinanceFields } from "../finance/types";
+type Num = number | null;
+type Creative = {
+  id: string;
+  head: string;
+  obj: string;
+  etapa: string;
+  fmt: string;
+  camp: string;
+  pub: string;
+  hook: string;
+  rot: string;
+  copy: string;
+  cta: string;
+  status: string;
+  resp: string;
+  inv: Num;
+  res: string;
+};
+type Performance = {
+  id: string;
+  date: string;
+  camp: string;
+  cr: string;
+  ch: string;
+  inv: Num;
+  impr: Num;
+  reach: Num;
+  clicks: Num;
+  leads: Num;
+  lq: Num;
+  visits: Num;
+  checkouts: Num;
+  sales: Num;
+  rev: Num;
+};
+export type MarketingFields = Pick<FinanceFields, "costs"> & {
+  traffic: {
+    status: string;
+    months: { id: string; name: string; cap: Num; rem: Num }[];
+    sim: { inv: number; cpl: number; conv: number; org: number; ticket: number; extra: Num };
+  };
+  phases: {
+    id: string;
+    name: string;
+    title: string;
+    start: string;
+    end: string;
+    items: string[];
+    cond: string;
+    goal: Num;
+    status: string;
+  }[];
+  channels: { id: string; name: string; goal: Num }[];
+  crm: (CrmRecord & { origem: string })[];
+  creatives: Creative[];
+  mkt: Performance[];
+};
+export type MarketingProps = Omit<PageProps<MarketingFields, Pick<Metrics, "cacTot">>, "go">;

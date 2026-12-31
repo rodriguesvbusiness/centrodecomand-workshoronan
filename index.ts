@@ -62,9 +62,9 @@ try {
   console.info(`[MongoDB] Conectado ao banco ${MONGO_DATABASE}`);
 
   stage = "Aplicação";
-  if (!(await Bun.file("dist/client.js").exists())) {
+  if (!(await Bun.file("dist/index.html").exists())) {
     console.warn(
-      "[Frontend] Falta dist/client.js. Execute bun run build antes de abrir o painel.",
+      "[Frontend] Falta dist/index.html. Execute bun run build antes de abrir o painel.",
     );
   }
   const auth = createAuth(client, MONGO_DATABASE, BASE_URL, BETTER_AUTH_SECRET);

@@ -1,25 +1,19 @@
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#eeebe5, #0f0f15);
-  --sf: light-dark(#ffffff, #18181f);
-  --sf2: light-dark(#f6f4ef, #21212b);
-  --ink: light-dark(#111114, #eeebe5);
-  --mut: light-dark(#666361, #a9a6a0);
-  --ln: light-dark(rgba(17, 17, 20, 0.13), rgba(238, 235, 229, 0.14));
-  --az: light-dark(#2b2bd8, #8585ff);
-  --azs: light-dark(#dcdcfa, #2a2a66);
-  --ok: light-dark(#16794c, #4cc38a);
-  --bad: light-dark(#c3302a, #ff6b5f);
-  --warn: light-dark(#9a6400, #f2b23a);
-  --c2: light-dark(#111114, #eeebe5);
-  --c3: light-dark(#9c9a94, #77756f);
-  --c4: light-dark(#b8b8f4, #4a4ab8);
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
+  color-scheme: only light;
+  --bg: #fff;
+  --sf: var(--bg);
+  --sf2: #f5f6f9;
+  --ink: #111114;
+  --mut: #5e6471;
+  --ln: #dfe2e9;
+  --az: #2b2bd8;
+  --azs: #ededff;
+  --ok: #16794c;
+  --bad: #c3302a;
+  --warn: #9a6400;
+  --c2: var(--ink);
+  --c3: #969bab;
+  --c4: #b8b8f4;
 }
 * {
   box-sizing: border-box;
@@ -64,6 +58,7 @@ textarea {
   letter-spacing: 0.01em;
 }
 .brand span {
+  color: var(--az);
   font: italic 24px/1.1 "Instrument Serif";
 }
 button {

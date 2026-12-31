@@ -4,9 +4,9 @@ Painel de planejamento do Visagismo Classe A. O servidor usa Bun, Elysia, MongoD
 
 ## Situação da implementação
 
-O painel usa um evento compartilhado. Todos os usuários autenticados podem ler e editar inclusive o CRM e o financeiro. Inicialização, importação integral e restauração de revisões exigem um administrador. A interface mantém o React existente e usa o cliente TypeScript compilado pelo Bun. A cada 15 segundos, o painel busca atualizações se não houver edição pendente, salvamento ou campo ativo.
+O painel usa um evento compartilhado. Todos os usuários autenticados podem ler e editar inclusive o CRM e o financeiro. Inicialização, importação integral e restauração de revisões exigem um administrador. O Vite compila o frontend React e o Elysia entrega o painel após o login.
 
-O MongoDB guarda o evento em um documento. O cliente envia as diferenças e a revisão de origem. O servidor reúne as mudanças em registros distintos e grava de forma atômica se a revisão ainda for a esperada. Listas reordenadas, conjuntos sem IDs e objetos aninhados, como patrocínios, podem gerar conflito no módulo inteiro. O histórico de lucro diário é recalculado no servidor depois da mescla, usando a data de Fortaleza. Restaurar ou importar conserva os valores históricos do arquivo ou da revisão.
+O MongoDB guarda o evento em um documento. O cliente envia as diferenças e a revisão de origem. O servidor reúne as mudanças em registros distintos e grava de forma atômica se a revisão ainda for a esperada. Listas reordenadas, conjuntos sem IDs e objetos aninhados, como patrocínios, podem gerar conflito no módulo inteiro. O servidor calcula o lucro do dia no primeiro salvamento e quando mudam os dados financeiros, usando a data de Fortaleza. Restaurar ou importar conserva os valores históricos do arquivo ou da revisão.
 
 Antes de migrar dados reais, exporte os arquivos de cada navegador na origem antiga e preserve cópias separadas. Defina uma versão consolidada e confira os totais de caixa, vendas e despesas em um banco de teste. O importador v1 mantém as regras antigas de conversão de vendas para o CRM e de atualização dos lotes e do orçamento de referência. O formato v2 passa por validação de estrutura e vínculos antes da substituição.
 
@@ -49,6 +49,26 @@ bun run start
 
 O terminal mostra a conexão com o MongoDB, a porta, o tempo de inicialização e o endereço de acesso. Cada requisição ao painel e à API registra o método, a rota e o status HTTP, com duração quando disponível. O registro não inclui o corpo, os cookies ou os parâmetros de consulta.
 
+### Frontend
+
+As 20 telas usam React com TypeScript e o Vite faz o build. O React Router carrega cada tela sob demanda. O menu e as rotas usam o mesmo catálogo em `web/routes.tsx`. Os endereços antigos como `#financeiro` continuam funcionando. As abas também têm links próprios, como `#/financeiro?aba=DRE+gerencial`.
+
+Os rascunhos preservam edições pendentes ao navegar entre telas. O cliente `src/client.ts` usa `fetch` com a sessão da mesma origem. O Elysia mantém o login, o primeiro acesso em `/setup` e a API em `/api`.
+
+Durante o desenvolvimento, mantenha `bun run start` em um terminal e execute `bun run dev` em outro. O Vite recompila os arquivos em `dist/` quando o frontend muda. Atualize a página no endereço do Elysia para ver o resultado. Reinicie o servidor quando alterar o backend.
+
+### Atualização por tela
+
+Ao entrar em uma tela, o navegador solicita os campos definidos em `src/panel-views.ts` pelo endpoint `GET /api/panel/views/:route`. Trocar de aba dentro da mesma tela mantém os dados em memória. Ao salvar, o cliente envia as diferenças e recebe apenas a projeção da tela. A exportação usa o documento completo sob demanda.
+
+| Atualização | Telas |
+| --- | --- |
+| Automática por SSE | CRM, Financeiro, Patrocinadores e Tarefas |
+| Ao entrar e pelo botão Atualizar | Visão geral, Simulador, Caixa, Precificação, Embaixadores, Marketing, Funil, Operação, Ecossistema, Riscos, Inteligência e Indicadores |
+| Ao entrar | Estratégia, Calendário, Decisões e BarberScore |
+
+Nas telas colaborativas, `/api/panel/events` envia a revisão e os nomes dos grupos alterados. O navegador preserva campos em edição e rascunhos. Salve ou resolva as alterações pendentes antes de atualizar manualmente.
+
 ### Primeiro acesso
 
 1. Abra o link do terminal. Com o banco local sem usuários, a página inicial redireciona para [http://localhost:3000/setup](http://localhost:3000/setup). Use o endereço exato de `BASE_URL` se você o alterou.
@@ -75,6 +95,8 @@ A suíte usa dados fictícios. Duas sessões Chromium independentes verificam lo
 Em caso de conflito, exporte o rascunho antes de descartar alterações. Recarregue o painel, descarte o rascunho local somente com a cópia salva e reaplique os campos necessários sobre a versão atual. Trate o arquivo exportado como confidencial.
 
 ## Dokploy, backup e recuperação
+
+Execute uma única instância da aplicação para que todas as sessões compartilhem o mesmo canal de eventos. Configure o proxy para transmitir `/api/panel/events` sem acumular a resposta em buffer. O servidor envia um comentário SSE a cada 25 segundos para manter a conexão aberta. Esse sinal não consulta o MongoDB.
 
 A imagem é construída pelo `Dockerfile`. Use a porta interna 3000 por padrão. Antes de publicar, valide os arquivos reais em ambiente isolado e confira quem deve ter acesso ao evento. No Dokploy, forneça variáveis como segredos, publique a aplicação apenas por HTTPS, configure `BASE_URL` com a origem HTTPS exata e mantenha o MongoDB em rede privada com autenticação e volume persistente. Não exponha a porta do banco. Configure backups diários criptografados para S3 com retenção e credenciais restritas. Monitore falhas e teste a restauração periodicamente em ambiente separado. O histórico de versões fica junto do documento do painel e não substitui backup externo. Ele retém até 100 revisões e é reduzido por tamanho BSON, mantendo ao menos a revisão atual e a anterior. Revisões removidas deixam de estar disponíveis para restauração e rascunhos baseados nelas geram conflito.
 

@@ -12,34 +12,35 @@ const objects =
     " ",
   );
 
+const panelHeader = z.object({
+  meta: z.object({
+    name: z.string(),
+    ronanStatus: z.string(),
+    dateWs: z.string(),
+    datePr: z.string(),
+    status: z.string(),
+    local: z.string(),
+  }),
+  menu: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        hidden: z.boolean(),
+      }),
+    )
+    .min(1),
+  hist: z.record(z.iso.date(), z.number().finite()),
+});
+export type PanelHeader = z.infer<typeof panelHeader>;
+
 export const panelSchema = z
   .record(z.string(), z.unknown())
   .superRefine((s, ctx) => {
     const issue = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: "custom", path, message });
     if (s.v !== 2) issue(["v"], "A versão do painel deve ser 2");
-    const header = z
-      .object({
-        meta: z.object({
-          name: z.string(),
-          ronanStatus: z.string(),
-          dateWs: z.string(),
-          datePr: z.string(),
-          status: z.string(),
-          local: z.string(),
-        }),
-        menu: z
-          .array(
-            z.object({
-              id: z.string(),
-              label: z.string(),
-              hidden: z.boolean(),
-            }),
-          )
-          .min(1),
-        hist: z.record(z.iso.date(), z.number().finite()),
-      })
-      .safeParse(s);
+    const header = panelHeader.safeParse(s);
     if (!header.success)
       for (const problem of header.error.issues)
         issue(

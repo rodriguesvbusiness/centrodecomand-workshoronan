@@ -1,0 +1,154 @@
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--mut);
+  font-size: 12.5px;
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--ln);
+  white-space: nowrap;
+}
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ln);
+  vertical-align: middle;
+}
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+tfoot td {
+  font-weight: 600;
+  border-bottom: 0;
+}
+td input,
+td select {
+  width: 100%;
+  min-width: 70px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 4px;
+  padding: 6px 6px;
+  font-size: 14px;
+}
+td input:hover,
+td select:hover {
+  border-color: var(--ln);
+}
+td input:focus {
+  background: var(--sf2);
+}
+td input[type="number"] {
+  text-align: right;
+}
+td input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+}
+td.empty {
+  color: var(--mut);
+  text-align: center;
+  padding: 18px;
+}
+.x {
+  border: 0;
+  background: none;
+  min-height: 32px;
+  padding: 4px 8px;
+  color: var(--mut);
+  font-size: 18px;
+}
+label.f {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+label.f input,
+label.f select,
+label.f textarea {
+  border: 1px solid var(--ln);
+  background: var(--sf);
+  border-radius: 6px;
+  padding: 9px 10px;
+  font-size: 16px;
+  color: var(--ink);
+}
+label.f textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.sl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.sl > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--mut);
+}
+.sl b {
+  color: var(--ink);
+  font-weight: 500;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--az);
+  height: 28px;
+}
+.ei {
+  border: 1px dashed transparent;
+  background: transparent;
+  border-radius: 4px;
+  padding: 4px 6px;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+.ei:hover {
+  border-color: var(--ln);
+}
+.ei:focus {
+  border-color: var(--az);
+  background: var(--sf2);
+  outline: none;
+}
+.tlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tlist .row {
+  flex-wrap: nowrap;
+}
+.ti {
+  flex: 1;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: var(--sf);
+  font-size: 15px;
+}
+details.ed {
+  margin-top: 12px;
+}
+details.ed summary {
+  cursor: pointer;
+  color: var(--az);
+  font-size: 14px;
+  padding: 6px 0;
+}
+details.ed[open] summary {
+  margin-bottom: 8px;
+}
