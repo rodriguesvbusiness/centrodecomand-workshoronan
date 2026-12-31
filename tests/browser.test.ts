@@ -62,11 +62,12 @@ test.skipIf(!uri)(
         email: string,
         password = "Teste#08",
       ) {
-        await page.goto(origin);
+        const enter = page.getByRole("button", { name: "Entrar", exact: true });
+        await enter.waitFor({ timeout: 5000 });
         await expectWhiteTheme(page);
         await page.getByLabel("E-mail").fill(email);
         await page.getByLabel("Senha", { exact: true }).fill(password);
-        await page.getByRole("button", { name: "Entrar" }).click();
+        await enter.click();
         await page
           .getByRole("button", { name: "Sair" })
           .waitFor({ timeout: 15000 });
@@ -119,9 +120,6 @@ test.skipIf(!uri)(
         ),
       ).toBe(true);
       await pb.getByRole("button", { name: "Sair" }).click();
-      await pb
-        .getByRole("button", { name: "Entrar" })
-        .waitFor({ timeout: 5000 });
       await login(pb, "editor@example.com");
       await pb.waitForURL("**/atualizar-senha");
       await pb.reload();
@@ -139,7 +137,6 @@ test.skipIf(!uri)(
       await pb.waitForURL("**/#/visao-geral", { timeout: 5000 });
       await pb.setViewportSize(desktop);
       await pb.getByRole("button", { name: "Sair" }).click();
-      await pb.getByRole("button", { name: "Entrar" }).waitFor();
       await login(pb, "editor@example.com", "Outra#08");
       expect(new URL(pb.url()).pathname).toBe("/");
       await expectWhiteTheme(pb);
