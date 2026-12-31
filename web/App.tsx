@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Identity, Panel, PanelApi } from "../src/client";
-import { compute } from "../src/calculations";
+import { Settings } from "./dialogs/Settings";
 import { calculateViewMetrics } from "../src/view-metrics";
 import { panelUpdatePolicy, type PanelRoute } from "../src/panel-views";
-import type { PanelState } from "../src/client";
+
 import { Exporter } from "./dialogs/Exporter";
 import { Premises } from "./dialogs/Premises";
 import { Sidebar } from "./layout/Sidebar";
@@ -15,9 +15,7 @@ import { PanelRoutes } from "./PanelRoutes";
 type Props = { api: PanelApi; identity: Identity; initial: Panel; route: PanelRoute };
 export function App({ api, identity, initial, route }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [modal, setModal] = useState<"premises" | "export" | null>(null);
-  const [exportState, setExportState] = useState<PanelState | null>(null);
-  const [exportBusy, setExportBusy] = useState(false);
+  const [premisesOpen, setPremisesOpen] = useState(false);
   const { message, toast } = useToast();
   const {
     state,
@@ -40,14 +38,9 @@ export function App({ api, identity, initial, route }: Props) {
     () => (ready ? calculateViewMetrics(route, state) : null),
     [ready, route, state],
   );
-  const exportMetrics = useMemo(() => (exportState ? compute(exportState) : null), [exportState]);
   const people = new Set(
     [...state.team.map((person) => person.name), ...state.roles].filter(Boolean),
   );
-  const close = () => {
-    setModal(null);
-    setExportState(null);
-  };
   useEffect(() => {
     if (!menuOpen) return;
     const escape = (event: KeyboardEvent) => {
@@ -85,24 +78,11 @@ export function App({ api, identity, initial, route }: Props) {
           >
             Sair
           </button>
-          <button onClick={() => setModal("premises")}>Premissas</button>
+          <button onClick={() => setPremisesOpen(true)}>Premissas</button>
           {identity.admin && (
-            <button
-              disabled={exportBusy}
-              onClick={async () => {
-                setExportBusy(true);
-                try {
-                  setExportState(await exportSnapshot());
-                  setModal("export");
-                } catch (error) {
-                  toast(error instanceof Error ? error.message : "Falha ao exportar.");
-                } finally {
-                  setExportBusy(false);
-                }
-              }}
-            >
-              {exportBusy ? "Carregando…" : "Exportar/Importar"}
-            </button>
+            <Settings api={api}>
+              {(close) => <Exporter load={exportSnapshot} close={close} onImport={importData} />}
+            </Settings>
           )}
           {panelUpdatePolicy[route] === "manual" && (
             <button
@@ -135,16 +115,7 @@ export function App({ api, identity, initial, route }: Props) {
         )}
         <PanelRoutes route={route} state={state} metrics={metrics} mutate={mutate} />
       </div>
-      {modal === "premises" && <Premises S={state} mut={mutate} close={close} />}
-      {identity.admin && modal === "export" && exportState && exportMetrics && (
-        <Exporter
-          S={exportState}
-          P={exportMetrics}
-          close={close}
-          toast={toast}
-          onImport={importData}
-        />
-      )}
+      {premisesOpen && <Premises S={state} mut={mutate} close={() => setPremisesOpen(false)} />}
       {message && (
         <div className="toast" role="status">
           {message}

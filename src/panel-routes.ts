@@ -1,3 +1,4 @@
+import { UserConflict, type UserService } from "./users";
 import { Elysia } from "elysia";
 import { z } from "zod";
 import { ConflictError, type PanelStore } from "./store";
@@ -16,6 +17,7 @@ export type PanelRepository = Pick<
 >;
 type Dependencies = {
   store: PanelRepository;
+  users: UserService;
   events: ReturnType<typeof createPanelEvents>;
   identify: (
     request: Request,
@@ -57,7 +59,12 @@ const patch = z
   .strict();
 const restore = z.object({ revision, target: revision }).strict();
 
-export function createPanelRoutes({ store, events, identify }: Dependencies) {
+export function createPanelRoutes({
+  store,
+  users,
+  events,
+  identify,
+}: Dependencies) {
   return new Elysia({ prefix: "/api" })
     .resolve(async ({ request, status, set }) => {
       const identity = await identify(request);
@@ -66,6 +73,8 @@ export function createPanelRoutes({ store, events, identify }: Dependencies) {
       return { identity };
     })
     .onError(({ error, code, status }) => {
+      if (error instanceof UserConflict)
+        return status(409, { error: error.message });
       if (error instanceof ConflictError)
         return status(409, {
           error: error.message,
@@ -84,6 +93,17 @@ export function createPanelRoutes({ store, events, identify }: Dependencies) {
       }
     })
     .get("/me", ({ identity }) => identity)
+    .get("/users", async ({ identity, status }) => {
+      if (!identity.admin)
+        return status(403, { error: "Somente administradores" });
+      return users.list();
+    })
+    .post("/users", async ({ identity, body, status }) => {
+      if (!identity.admin)
+        return status(403, { error: "Somente administradores" });
+      await users.create(body);
+      return status(201, await users.list());
+    })
     .get("/panel/events", ({ request }) =>
       events.stream(request.signal, () => store.readRevision()),
     )

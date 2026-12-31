@@ -1,0 +1,67 @@
+dialog.settings {
+  width: min(680px, calc(100% - 32px));
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 28px);
+  color: var(--ink);
+  background: var(--sf);
+  border: 0;
+  border-radius: 10px;
+}
+.settings::backdrop {
+  background: rgba(10, 10, 20, 0.45);
+}
+.settings-heading,
+.settings .stack-list > .row {
+  justify-content: space-between;
+}
+.settings .tabs {
+  margin: 12px 0 20px;
+}
+.settings section,
+.settings form {
+  display: grid;
+  gap: 16px;
+}
+.settings h2 {
+  font-size: 22px;
+}
+.settings h3 {
+  font-size: 17px;
+}
+.settings .stack-list > .row {
+  border-bottom: 1px solid var(--ln);
+  padding-bottom: 8px;
+}
+.account-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.account-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ln);
+  overflow-wrap: anywhere;
+}
+.account-list li:first-child {
+  padding-top: 0;
+}
+.account-role {
+  flex: none;
+  background: var(--azs);
+  color: var(--az);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.account-success {
+  color: var(--ok);
+}
+.account-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}

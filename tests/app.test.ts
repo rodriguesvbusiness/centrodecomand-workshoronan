@@ -1,3 +1,4 @@
+import { createUsers } from "../src/users";
 import { expect, test } from "bun:test";
 import { MongoClient } from "mongodb";
 import { createAuth } from "../src/auth";
@@ -35,9 +36,15 @@ test.skipIf(!uri)(
       });
       const logs: string[] = [];
       const store = new PanelStore(client, db);
-      const app = createApp(auth, store, ["admin@example.com"], origin, {
-        log: (message) => logs.push(message),
-      });
+      const app = createApp(
+        auth,
+        store,
+        createUsers(client.db(db), auth, ["admin@example.com"]),
+        origin,
+        {
+          log: (message) => logs.push(message),
+        },
+      );
       const call = (
         path: string,
         method = "GET",
@@ -55,6 +62,7 @@ test.skipIf(!uri)(
             body: body ? JSON.stringify(body) : undefined,
           }),
         );
+      expect((await call("/api/users")).status).toBe(401);
       expect((await call("/api/panel")).status).toBe(401);
       expect((await call("/api/panel/views/decisoes")).status).toBe(401);
       expect(
@@ -153,6 +161,42 @@ test.skipIf(!uri)(
         .getSetCookie()
         .map((x) => x.split(";")[0])
         .join("; ");
+      const nextUser = {
+        name: "Outra pessoa",
+        email: "outra@example.com",
+        password: "senha-de-teste-forte",
+      };
+      expect(
+        (await call("/api/users", "GET", undefined, editorCookie)).status,
+      ).toBe(403);
+      expect(
+        (await call("/api/users", "POST", nextUser, editorCookie)).status,
+      ).toBe(403);
+      const register = (fields: Record<string, unknown>) =>
+        call("/api/users", "POST", { ...nextUser, ...fields }, cookie);
+      expect((await register({ role: "admin" })).status).toBe(400);
+      expect((await register({ password: "curta" })).status).toBe(400);
+      expect((await register({ email: "EDITOR@example.com" })).status).toBe(
+        409,
+      );
+      const results = await Promise.all([
+        register({}),
+        register({ email: "other@example.com" }),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      const created = results.find((r) => r.status === 201)!;
+      expect(created.headers.has("set-cookie")).toBe(false);
+      const list = await created.json();
+      expect(list.limit).toBe(3);
+      expect(list.users).toHaveLength(3);
+      for (const user of list.users)
+        expect(Object.keys(user).sort()).toEqual(["admin", "email", "name"]);
+      expect(list.users[0].admin).toBe(true);
+      expect(list.users[2].admin).toBe(false);
+      expect(await client.db(db).collection("user").countDocuments()).toBe(3);
+      expect((await register({ email: "excedente@example.com" })).status).toBe(
+        409,
+      );
       expect((await call("/api/panel", "GET", undefined, cookie)).status).toBe(
         200,
       );
@@ -230,7 +274,7 @@ test.skipIf(!uri)(
       const app = createApp(
         auth,
         new PanelStore(client, db.databaseName),
-        [admin],
+        createUsers(db, auth, [admin]),
         origin,
         { setup, log: () => {} },
       );

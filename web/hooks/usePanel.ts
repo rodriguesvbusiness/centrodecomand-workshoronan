@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Panel, PanelApi, Identity, PanelState } from "../../src/client";
 import { diff, type State } from "../../src/changes";
 import { mergeView, overlay } from "../data/viewEdits";
@@ -146,12 +146,12 @@ export function usePanel(
       return toast("Resolva o rascunho ou o salvamento pendente antes de importar.");
     await persist(data);
   }
-  async function exportSnapshot() {
+  const exportSnapshot = useCallback(async () => {
     const panel = await api.read();
     if (!panel) throw new Error("Painel não inicializado.");
     const now = current.current;
     return overlay(panel.state, diff(now.base.state, now.state)) as PanelState;
-  }
+  }, [api]);
   return {
     state,
     mutate,

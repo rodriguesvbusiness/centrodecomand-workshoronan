@@ -1,3 +1,4 @@
+import type { UserService } from "./users";
 import { Elysia } from "elysia";
 import { createPanelRoutes, type PanelRepository } from "./panel-routes";
 import { type createAuth } from "./auth";
@@ -16,7 +17,7 @@ const html = (file: string) =>
 export function createApp(
   auth: Auth,
   store: PanelRepository,
-  adminEmails: string[],
+  users: UserService,
   origin: string,
   {
     setup,
@@ -71,6 +72,7 @@ export function createApp(
     .use(
       createPanelRoutes({
         store,
+        users,
         events,
         async identify(request) {
           const session = await auth.api.getSession({
@@ -78,7 +80,7 @@ export function createApp(
           });
           if (!session) return null;
           const user = session.user.email;
-          return { user, admin: adminEmails.includes(user.toLowerCase()) };
+          return { user, admin: users.isAdmin(user) };
         },
       }),
     )
@@ -101,7 +103,7 @@ export function createApp(
         .on("body", {
           element(el) {
             el.setAttribute("data-setup", setup.local ? "local" : "remote");
-            if (setup.local) el.setAttribute("data-admin", adminEmails[0]!);
+            if (setup.local) el.setAttribute("data-admin", setup.admin);
           },
         })
         .transform(html("login.html"));

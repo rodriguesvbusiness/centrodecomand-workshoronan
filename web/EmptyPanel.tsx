@@ -1,11 +1,17 @@
 import { useRevalidator } from "react-router";
 import type { Identity, PanelApi } from "../src/client";
+import { Settings } from "./dialogs/Settings";
+import type { State } from "../src/changes";
 import { ImportJson } from "./ui/ImportJson";
 
-type Props = { api: Pick<PanelApi, "initialize" | "logout">; identity: Identity };
+type Props = { api: PanelApi; identity: Identity };
 
 export function EmptyPanel({ api, identity }: Props) {
   const { revalidate, state } = useRevalidator();
+  async function initialize(data: State) {
+    await api.initialize(data);
+    await revalidate();
+  }
   return (
     <div className="first-import">
       <main className="card">
@@ -35,14 +41,18 @@ export function EmptyPanel({ api, identity }: Props) {
           </p>
         </div>
         <div className="row">
+          {identity.admin && <ImportJson mode="initial" onImport={initialize} />}
           {identity.admin && (
-            <ImportJson
-              mode="initial"
-              onImport={async (data) => {
-                await api.initialize(data);
-                await revalidate();
-              }}
-            />
+            <Settings api={api}>
+              {() => (
+                <>
+                  <p className="muted">
+                    O painel está vazio. Importe o JSON do evento antes de exportar.
+                  </p>
+                  <ImportJson mode="initial" onImport={initialize} />
+                </>
+              )}
+            </Settings>
           )}
           <button disabled={state === "loading"} onClick={() => revalidate()}>
             {state === "loading" ? "Atualizando…" : "Atualizar"}

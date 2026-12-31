@@ -1,3 +1,4 @@
+import { admin } from "better-auth/plugins/admin";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import type { MongoClient } from "mongodb";
@@ -9,6 +10,17 @@ export function createAuth(
 ) {
   return betterAuth({
     database: mongodbAdapter(client.db(database), { transaction: false }),
+    plugins: [admin()],
+    user: {
+      additionalFields: {
+        panelSlot: {
+          type: "number",
+          required: false,
+          input: false,
+          returned: false,
+        },
+      },
+    },
     baseURL,
     secret,
     emailAndPassword: { enabled: true, minPasswordLength: 12 },

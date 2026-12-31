@@ -1,3 +1,4 @@
+import type { NewUser, UserList } from "./users";
 import { diff, type State } from "./changes";
 import type { PanelRoute } from "./panel-views";
 import type { PanelHeader } from "./panel-schema";
@@ -27,6 +28,8 @@ async function request<T = unknown>(
   return data as T;
 }
 export const api = {
+  listUsers: () => request<UserList>("/api/users"),
+  createUser: (data: NewUser) => request<UserList>("/api/users", "POST", data),
   me: () => request<Identity>("/api/me"),
   read: (): Promise<Panel | null> => request<Panel | null>("/api/panel"),
   readView: (route: PanelRoute): Promise<Panel | null> =>

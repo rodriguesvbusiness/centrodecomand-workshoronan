@@ -62,14 +62,21 @@ export async function verifyFirstImport(admin: Page, editor: Page) {
   await editor.getByRole("button", { name: "Atualizar" }).click();
   await editor.locator("nav").waitFor();
   expect(
-    await editor.getByRole("button", { name: /Exportar|Importar/ }).count(),
+    await editor
+      .getByRole("button", { name: /Configurações|Exportar|Importar/ })
+      .count(),
   ).toBe(0);
 }
 
+async function openExports(page: Page) {
+  await page.getByRole("button", { name: "Configurações" }).click();
+  const dialog = page.getByRole("dialog", { name: "Configurações" });
+  await dialog.getByRole("tab", { name: "Usuários", selected: true }).waitFor();
+  await dialog.getByRole("tab", { name: "Exportar/Importar" }).click();
+}
+
 async function upload(page: Page, data: unknown, expectedStatus = 200) {
-  await page
-    .getByRole("button", { name: "Exportar/Importar", exact: true })
-    .click();
+  await openExports(page);
   page.once("dialog", (dialog) => dialog.accept());
   const saved = page.waitForResponse(
     (response) =>
@@ -97,9 +104,7 @@ export async function verifyImports(page: Page) {
   });
   const imported = await upload(page, original);
   expect(imported.state).toEqual(original);
-  await page
-    .getByRole("button", { name: "Exportar/Importar", exact: true })
-    .click();
+  await openExports(page);
   const download = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Baixar", exact: true })

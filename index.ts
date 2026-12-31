@@ -1,3 +1,4 @@
+import { createUsers } from "./src/users";
 import { MongoClient } from "mongodb";
 import { z } from "zod";
 import { createAuth } from "./src/auth";
@@ -78,7 +79,7 @@ try {
   const app = createApp(
     auth,
     new PanelStore(client, MONGO_DATABASE),
-    ADMIN_EMAILS,
+    createUsers(client.db(MONGO_DATABASE), auth, ADMIN_EMAILS),
     origin,
     { setup },
   );

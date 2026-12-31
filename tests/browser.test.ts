@@ -1,3 +1,5 @@
+import { verifyUserRegistration } from "./settings";
+import { createUsers } from "../src/users";
 import { compute } from "../src/calculations";
 import { test, expect } from "bun:test";
 import { chromium } from "@playwright/test";
@@ -32,7 +34,7 @@ test.skipIf(!uri)(
       server = createApp(
         auth,
         new PanelStore(client, database),
-        [admin],
+        createUsers(client.db(database), auth, [admin]),
         origin,
         { setup, log: () => {} },
       ).listen({ hostname: "127.0.0.1", port });
@@ -98,13 +100,13 @@ test.skipIf(!uri)(
       expect(
         await client.db(database).collection("user").countDocuments(),
       ).toBe(1);
-      await auth.api.signUpEmail({
-        body: {
-          email: "editor@example.com",
-          password: "senha-de-teste-forte",
-          name: "Editor",
-        },
-      });
+      await verifyUserRegistration(pa);
+      expect(
+        await client
+          .db(database)
+          .collection("user")
+          .countDocuments({ panelSlot: { $exists: true } }),
+      ).toBe(2);
       await login(pb, "editor@example.com");
       await expectWhiteTheme(pb);
       await verifyFirstImport(pa, pb);

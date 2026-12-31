@@ -1,20 +1,46 @@
+import { useEffect, useMemo, useState } from "react";
+import { compute } from "../../src/calculations";
+import { useToast } from "../hooks/useToast";
+import { exportFiles, type ExportFile } from "../data/exportFiles";
 import { ImportJson } from "../ui/ImportJson";
 import type { PanelState } from "../../src/client";
 import type { State } from "../../src/changes";
-import type { Metrics } from "../shared/page";
-import type { ExportFile } from "../data/exportFiles";
+
 type Props = {
-  S: PanelState;
-  P: Metrics;
+  load: () => Promise<PanelState>;
   close: () => void;
-  toast: (message: string) => void;
   onImport: (state: State) => Promise<void>;
 };
 
-import { exportFiles } from "../data/exportFiles";
-
-export function Exporter({ S, P, close, toast, onImport }: Props) {
-  const files = exportFiles(S, P);
+export function Exporter({ load, close, onImport }: Props) {
+  const [snapshot, setSnapshot] = useState<PanelState>();
+  const [error, setError] = useState("");
+  const { message, toast } = useToast();
+  useEffect(() => {
+    let active = true;
+    load().then(
+      (data) => {
+        if (active) setSnapshot(data);
+      },
+      (cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Falha ao exportar.");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [load]);
+  const files = useMemo(
+    () => (snapshot ? exportFiles(snapshot, compute(snapshot)) : []),
+    [snapshot],
+  );
+  if (error)
+    return (
+      <div role="alert" className="import-error">
+        {error}
+      </div>
+    );
+  if (!snapshot) return <div aria-busy="true">Carregando arquivos…</div>;
   const save = (f: ExportFile) => {
     const data = f[2]();
     try {
@@ -32,41 +58,8 @@ export function Exporter({ S, P, close, toast, onImport }: Props) {
     }
   };
   return (
-    <div className="modal" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div role="dialog" aria-label="Exportar e importar">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h3>Exportar e importar</h3>
-          <button onClick={close}>Fechar</button>
-        </div>
-        <div className="stack-list">
-          {files.map((f) => (
-            <div
-              key={f[1]}
-              className="row"
-              style={{
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--ln)",
-                paddingBottom: "8px",
-              }}
-            >
-              <span>{f[0]}</span>
-              <div className="row">
-                <button onClick={() => save(f)}>Baixar</button>
-                <button
-                  className="ghost"
-                  onClick={() =>
-                    navigator.clipboard.writeText(f[2]()).then(
-                      () => toast("Copiado."),
-                      () => toast("Cópia recusada pelo navegador."),
-                    )
-                  }
-                >
-                  Copiar
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+    <>
+      <div className="row">
         <ImportJson
           mode="replace"
           onImport={async (data) => {
@@ -74,10 +67,36 @@ export function Exporter({ S, P, close, toast, onImport }: Props) {
             await onImport(data);
           }}
         />
-        <p className="small muted">
+        <span className="small muted">
           A importação substitui os dados compartilhados. A versão anterior fica no histórico.
-        </p>
+        </span>
       </div>
-    </div>
+      {message && (
+        <div role="status" className="toast">
+          {message}
+        </div>
+      )}
+      <div className="stack-list">
+        {files.map((f) => (
+          <div key={f[1]} className="row">
+            <span>{f[0]}</span>
+            <div className="row">
+              <button onClick={() => save(f)}>Baixar</button>
+              <button
+                className="ghost"
+                onClick={() =>
+                  navigator.clipboard.writeText(f[2]()).then(
+                    () => toast("Copiado."),
+                    () => toast("Cópia recusada pelo navegador."),
+                  )
+                }
+              >
+                Copiar
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

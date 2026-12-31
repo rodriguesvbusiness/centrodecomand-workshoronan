@@ -6,6 +6,33 @@ type Props = {
   beforePanel?: (active: string) => ReactNode;
 };
 
+export function TabBar<T extends string>({
+  labels,
+  active,
+  onSelect,
+}: {
+  labels: readonly T[];
+  active: T;
+  onSelect: (tab: T) => void;
+}) {
+  return (
+    <div className="tabs" role="tablist">
+      {labels.map((label) => (
+        <button
+          key={label}
+          type="button"
+          role="tab"
+          aria-selected={label === active}
+          className={label === active ? "on" : ""}
+          onClick={() => onSelect(label)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function ModuleTabs({ panels, beforePanel }: Props) {
   const [query, setQuery] = useSearchParams();
   const labels = Object.keys(panels);
@@ -14,19 +41,7 @@ export function ModuleTabs({ panels, beforePanel }: Props) {
   if (!active) return null;
   return (
     <>
-      <div className="tabs" role="tablist">
-        {labels.map((label) => (
-          <button
-            key={label}
-            role="tab"
-            aria-selected={label === active}
-            className={label === active ? "on" : ""}
-            onClick={() => setQuery({ aba: label })}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <TabBar labels={labels} active={active} onSelect={(aba) => setQuery({ aba })} />
       {beforePanel?.(active)}
       {panels[active]!()}
     </>

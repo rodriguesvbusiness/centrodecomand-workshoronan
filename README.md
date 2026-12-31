@@ -80,9 +80,17 @@ Nas telas colaborativas, `/api/panel/events` envia a revisão e os nomes dos gru
 3. Informe seu nome, escolha uma senha de 12 a 128 caracteres e confirme. Ao clicar em **Criar conta e entrar**, o painel inicia a sessão. O evento continua vazio até a primeira importação. A senha de login é pessoal. O `BETTER_AUTH_SECRET` fica apenas no servidor.
 4. Na tela **Seu painel está vazio**, clique em **Importar JSON**, selecione o arquivo exportado da aplicação anterior e confirme. Apenas um administrador pode fazer essa carga. Se cancelar ou se a validação falhar, o evento permanece vazio. Os demais usuários podem clicar em **Atualizar** após a importação.
 
-O arquivo v2 é gravado como revisão inicial, sem dados de exemplo. Arquivos v1 usam a conversão legada, que completa campos ausentes e atualiza lotes e orçamento de referência. Se duas importações iniciais coincidirem, apenas a primeira será gravada. Para substituir uma base existente, use **Exportar/Importar** e depois **Importar JSON**. Essa operação mantém a versão anterior no histórico.
+O arquivo v2 é gravado como revisão inicial, sem dados de exemplo. Arquivos v1 usam a conversão legada, que completa campos ausentes e atualiza lotes e orçamento de referência. Se duas importações iniciais coincidirem, apenas a primeira será gravada. Para substituir uma base existente, use **Configurações → Exportar/Importar** e depois **Importar JSON**. Essa operação mantém a versão anterior no histórico.
 
-Quando já existe uma conta, `/setup` retorna à página inicial e a API de configuração fica bloqueada. Para adicionar as outras pessoas, use `bun run user:create` com um objeto JSON contendo `name`, `email` e `password` na entrada padrão, sem registrar a senha no histórico do terminal. O provisionamento aceita até três contas.
+Quando já existe uma conta, `/setup` retorna à página inicial e a API de configuração fica bloqueada.
+
+### Cadastro de usuários
+
+Como administrador, abra **Configurações → Usuários**, informe nome, e-mail e senha de 12 a 128 caracteres, confirme a senha e clique em **Cadastrar usuário**. A opção também fica disponível antes de importar o evento. O painel aceita até três contas no total. O cadastro mantém a sessão atual. A outra pessoa entra com o e-mail e a senha cadastrados.
+
+Os e-mails em `ADMIN_EMAILS` recebem acesso administrativo. As demais contas são de editores. Apenas administradores podem listar e cadastrar usuários ou abrir a aba **Exportar/Importar**. A lista de usuários é independente da equipe cadastrada nas tarefas e não faz parte do JSON do evento.
+
+O comando `bun run user:create` continua disponível. Ele recebe um objeto JSON com `name`, `email` e `password` pela entrada padrão e aplica os mesmos limites de cadastro.
 
 **Primeira instalação em domínio externo.** Configure uma origem HTTPS e defina `SETUP_TOKEN` temporariamente nos segredos do servidor. Gere um valor próprio de 32 a 256 caracteres com o mesmo comando aleatório usado para as senhas do MongoDB. Em `/setup`, informe o primeiro e-mail de `ADMIN_EMAILS` e esse código, além do nome e da senha. Remova `SETUP_TOKEN` após o cadastro. Se preferir manter a configuração externa desativada, provisione a primeira conta administrativa pelo terminal.
 

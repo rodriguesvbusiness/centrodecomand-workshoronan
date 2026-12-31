@@ -1,12 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Db } from "mongodb";
+import { accountInput } from "./users";
 import { z } from "zod";
 import type { createAuth } from "./auth";
 
-const input = z.object({
-  name: z.string().trim().min(1).max(100),
-  email: z.email().toLowerCase(),
-  password: z.string().min(12).max(128),
+const input = accountInput.extend({
   code: z.string().max(256).optional(),
 });
 
@@ -29,6 +27,7 @@ export function createSetup(
 
   return {
     local,
+    admin,
     pending,
     available(request: Request, address?: string) {
       if (
